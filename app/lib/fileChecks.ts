@@ -34,17 +34,25 @@ export function fileType(file: File) {
 /**
  * The checks of a chosen file, in this order: its type (HEIC passes on photo inputs), then its size.
  * Returns the sentence that refuses the file, or null when it is taken.
+ * With `namesHeic` false, a refused type does not suggest HEIC, for a page whose files are read by a
+ * system that cannot read it. A HEIC file is still taken.
  */
-export function checkFile(f: File, accept: string, isGu: boolean): string | null {
+export function checkFile(f: File, accept: string, isGu: boolean, namesHeic = true): string | null {
   const type = fileType(f);
   const allowed = accept.split(",");
   const takesPhotos = allowed.includes("image/jpeg");
   if (!allowed.includes(type) && !(takesPhotos && HEIC_TYPES.includes(type))) {
     const takesPdf = allowed.includes("application/pdf");
     const takesVideo = allowed.includes("video/mp4");
+    const ending = isGu
+      ? takesPdf ? ", અથવા PDF" : takesVideo ? ", અથવા MP4 વીડિયો" : ""
+      : takesPdf ? ", or a PDF" : takesVideo ? ", or an MP4 video" : "";
+    const photos = isGu
+      ? namesHeic ? "JPG, PNG, WebP અથવા HEIC ફોટો" : "JPG, PNG અથવા WebP ફોટો"
+      : namesHeic ? "JPG, PNG, WebP or HEIC photo" : "JPG, PNG or WebP photo";
     return isGu
-      ? `આ ફાઇલનો પ્રકાર માન્ય નથી. કૃપા કરીને JPG, PNG, WebP અથવા HEIC ફોટો${takesPdf ? ", અથવા PDF" : takesVideo ? ", અથવા MP4 વીડિયો" : ""} પસંદ કરો.`
-      : `This file type is not allowed. Please choose a JPG, PNG, WebP or HEIC photo${takesPdf ? ", or a PDF" : takesVideo ? ", or an MP4 video" : ""}.`;
+      ? `આ ફાઇલનો પ્રકાર માન્ય નથી. કૃપા કરીને ${photos}${ending} પસંદ કરો.`
+      : `This file type is not allowed. Please choose a ${photos}${ending}.`;
   }
   const maxMb = type === "video/mp4" ? MAX_VIDEO_MB : MAX_MB;
   if (f.size > maxMb * 1024 * 1024) {

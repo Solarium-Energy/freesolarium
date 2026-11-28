@@ -226,7 +226,7 @@ export default function LightBillForm() {
         customer: { phone: customerPhone },
         referral: { code: referralCode, phone: referralPhone },
         documents: uploaded ? [uploaded] : [],
-        meta: buildMeta(),
+        meta: { ...buildMeta(), language: isGu ? "gu" : "en" },
         website,
       });
 
@@ -311,14 +311,14 @@ export default function LightBillForm() {
                     "Test OK: nothing was stored."
                   ) : result.billReceived ? (
                     isGu ? (
-                      <>આભાર. અમારી ટીમ તમારું બિલ તપાસશે અને 24 કામકાજના કલાકોમાં {number} પર તમને કૉલ કરશે.</>
+                      <>આભાર. અમારી ટીમ તમારું બિલ તપાસશે અને 24-48 કામકાજના કલાકોમાં {number} પર તમારો સંપર્ક કરશે.</>
                     ) : (
-                      <>Thank you. Our team will check your bill and call you on {number} within 24 working hours.</>
+                      <>Thank you. Our team will check your bill and contact you on {number} within 24-48 working hours.</>
                     )
                   ) : isGu ? (
-                    <>આભાર. અમારી ટીમ 24 કામકાજના કલાકોમાં {number} પર તમને કૉલ કરશે.</>
+                    <>આભાર. અમારી ટીમ 24-48 કામકાજના કલાકોમાં {number} પર તમારો સંપર્ક કરશે.</>
                   ) : (
-                    <>Thank you. Our team will call you on {number} within 24 working hours.</>
+                    <>Thank you. Our team will contact you on {number} within 24-48 working hours.</>
                   )}
                 </ResultScreen>
               </div>
@@ -349,8 +349,8 @@ export default function LightBillForm() {
               <h1 className="h-sec">{isGu ? "તમારું લાઇટ બિલ મોકલો" : "Submit your light bill"}</h1>
               <p className="muted">
                 {isGu
-                  ? "અમને તમારું નવીનતમ લાઇટ બિલ અને તમારો મોબાઇલ નંબર મોકલો. અમારી ટીમ તમારું બિલ તપાસશે અને તમારા ઘર માટે સોલર વિશે તમને કૉલ કરશે."
-                  : "Send us your latest light bill and your mobile number. Our team will check your bill and call you about solar for your home."}
+                  ? "અમને તમારું નવીનતમ લાઇટ બિલ અને તમારો મોબાઇલ નંબર મોકલો. અમારી ટીમ તમારું બિલ તપાસશે અને તમારા ઘર માટે સોલર વિશે તમારો સંપર્ક કરશે."
+                  : "Send us your latest light bill and your mobile number. Our team will check your bill and contact you about solar for your home."}
               </p>
             </div>
 
@@ -386,7 +386,7 @@ export default function LightBillForm() {
                     setBill(file);
                     clearError("lightBill");
                   }}
-                  check={(file) => checkFile(file, BILL_ACCEPT, isGu)}
+                  check={(file) => checkFile(file, BILL_ACCEPT, isGu, false)}
                   chooseLabel={isGu ? "અપલોડ કરવા માટે ક્લિક કરો" : "Click to upload"}
                   removeLabel={isGu ? "દૂર કરો" : "Remove"}
                   error={errors.lightBill}
@@ -395,7 +395,11 @@ export default function LightBillForm() {
                 <Field
                   id="billReferral"
                   label={isGu ? "રેફરલ નંબર" : "Referral number"}
-                  help={isGu ? "વૈકલ્પિક. તમને મોકલનાર સોલેરિયમ પાર્ટનરનો નંબર." : "Optional. The number of the Solarium partner who sent you."}
+                  help={
+                    isGu
+                      ? "વૈકલ્પિક. તમને મોકલનાર સોલેરિયમ પાર્ટનર અથવા સોલર મિત્રનો કોડ અથવા મોબાઇલ નંબર."
+                      : "Optional. The code or mobile number of the Solarium partner or Solar Mitra who sent you."
+                  }
                   error={errors.billReferral}
                 >
                   <Input

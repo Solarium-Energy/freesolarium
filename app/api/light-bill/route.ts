@@ -1,5 +1,5 @@
 import { callCrm } from "../_lib/crm";
-import { asObject, hasKeys, phone, readMeta, readSubmissionId, text, type Errors, type Out } from "../_lib/fields";
+import { asObject, hasKeys, oneOf, phone, readMeta, readSubmissionId, text, type Errors, type Out } from "../_lib/fields";
 import { invalidResponse, readLeadRequest, submitResponse } from "../_lib/request";
 
 const MAX_DOCUMENTS = 3;
@@ -46,6 +46,8 @@ export async function POST(request: Request) {
   });
 
   const meta = readMeta(body, errors);
+  // Contract 1.3: the language the visitor used, on this channel only.
+  oneOf(asObject(body.meta), "language", ["en", "gu"], meta, errors, "meta.language");
 
   if (hasKeys(errors)) return invalidResponse("Check the highlighted fields", errors);
 
