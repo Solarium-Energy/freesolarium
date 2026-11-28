@@ -1014,6 +1014,10 @@ button.upload:hover {
   border-color: var(--ring);
   background: var(--accent);
 }
+/* A page's error on the zone: the edge in the destructive colour, with the error line under it. */
+button.upload.is-invalid {
+  border-color: var(--destructive);
+}
 .file-row .file-meta {
   min-width: 0;
 }
@@ -1071,6 +1075,20 @@ html:lang(gu) .file-row span.s {
 .book-result .alert {
   max-width: 460px;
   text-align: left;
+}
+/* The light bill page: one narrow card in the booking page's frame. */
+.bill-wrap {
+  max-width: 600px;
+}
+.bill-wrap .book-head .muted {
+  margin-top: var(--space-4);
+}
+/* A link inside the privacy line: underlined, so it is not shown by colour alone. */
+.bill-privacy a {
+  color: var(--brand);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 @media (max-width: 767px) {
   .book-grid {

@@ -14,57 +14,7 @@ import ResultScreen from "../components/ui/ResultScreen";
 import { useLanguage } from "../lib/language";
 import { site, whatsappUrl } from "../lib/content";
 import { buildMeta, isConfirmed, newSubmissionId, postJson, type PostResult } from "../lib/leadClient";
-
-/* Helpers */
-const MAX_MB = 10;
-const MAX_VIDEO_MB = 50;
-
-const EXTENSION_TYPES: Record<string, string> = {
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  png: "image/png",
-  webp: "image/webp",
-  heic: "image/heic",
-  heif: "image/heif",
-  pdf: "application/pdf",
-  mp4: "video/mp4",
-};
-
-// Accepted on every photo input but deliberately left out of `accept`: with them listed,
-// Safari converts ordinary JPG and PNG photos to HEIC. Without them, an iPhone converts
-// HEIC photos to JPEG itself. A HEIC file that still arrives is uploaded as it is.
-const HEIC_TYPES = ["image/heic", "image/heif"];
-
-/** The file's type, or when the browser gives none, the type its extension implies. */
-function fileType(file: File) {
-  if (file.type) return file.type;
-  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-  return EXTENSION_TYPES[extension] ?? "";
-}
-
-/**
- * The checks of a chosen file, in this order: its type (HEIC passes on photo inputs), then its size.
- * Returns the sentence that refuses the file, or null when it is taken.
- */
-function checkFile(f: File, accept: string, isGu: boolean): string | null {
-  const type = fileType(f);
-  const allowed = accept.split(",");
-  const takesPhotos = allowed.includes("image/jpeg");
-  if (!allowed.includes(type) && !(takesPhotos && HEIC_TYPES.includes(type))) {
-    const takesPdf = allowed.includes("application/pdf");
-    const takesVideo = allowed.includes("video/mp4");
-    return isGu
-      ? `આ ફાઇલનો પ્રકાર માન્ય નથી. કૃપા કરીને JPG, PNG, WebP અથવા HEIC ફોટો${takesPdf ? ", અથવા PDF" : takesVideo ? ", અથવા MP4 વીડિયો" : ""} પસંદ કરો.`
-      : `This file type is not allowed. Please choose a JPG, PNG, WebP or HEIC photo${takesPdf ? ", or a PDF" : takesVideo ? ", or an MP4 video" : ""}.`;
-  }
-  const maxMb = type === "video/mp4" ? MAX_VIDEO_MB : MAX_MB;
-  if (f.size > maxMb * 1024 * 1024) {
-    return isGu
-      ? `ફાઇલ ${maxMb} MB કરતા ઓછી હોવી જોઈએ.`
-      : `File must be under ${maxMb} MB.`;
-  }
-  return null;
-}
+import { IMAGE_TYPES, MAX_MB, checkFile, fileType } from "../lib/fileChecks";
 
 /* `crm` is the value the CRM expects for each option. */
 const DISCOMS = [
@@ -136,9 +86,6 @@ const EMPTY_FILES: FileState = {
 };
 
 type FileKey = keyof FileState;
-
-// image/jpeg stays first in every list: Safari converts photos to the first type listed.
-const IMAGE_TYPES = "image/jpeg,image/png,image/webp";
 
 /* Each file input: its CRM document type, the types it accepts, and its label. */
 const FILE_FIELDS: Record<FileKey, { docType: string; accept: string; en: string; gu: string }> = {

@@ -1,5 +1,5 @@
 /**
- * Browser helpers shared by the quotation card and the booking page.
+ * Browser helpers shared by the quotation card, the booking page and the light bill page.
  */
 
 export type LeadMeta = {
@@ -56,7 +56,7 @@ export function isTestMode() {
 }
 
 /** Routes whose bodies carry `"test": true` in test mode. Upload links are asked for as usual. */
-const TEST_ROUTES = new Set(["/api/quote", "/api/order"]);
+const TEST_ROUTES = new Set(["/api/quote", "/api/order", "/api/light-bill"]);
 
 /** POSTs JSON. Never throws: a network failure comes back as status 0. */
 export async function postJson(url: string, body: unknown, options: { keepalive?: boolean } = {}): Promise<PostResult> {

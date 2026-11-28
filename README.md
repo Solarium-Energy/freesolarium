@@ -63,10 +63,12 @@ app/
     PhoneDock.tsx             Price and action bar on phones
     TestModeBar.tsx           Shown in test mode (?test=1)
   book/page.tsx               Booking form (/book)
+  submit-light-bill/          Light bill page (/submit-light-bill)
   privacy/page.tsx            Privacy policy (/privacy)
   terms/page.tsx              Terms of service (/terms)
   api/quote/route.ts          Quotation endpoint (sends the quotation to the Solarium CRM)
   api/order/route.ts          Order endpoint (sends the booking form to the Solarium CRM)
+  api/light-bill/route.ts     Light bill endpoint (sends the phone, the bill and the referral number to the Solarium CRM)
   api/order/upload-links/     One-time upload links for the booking form's documents
   api/_lib/                   Request checks and the CRM call, shared by the endpoints
 public/
@@ -98,7 +100,7 @@ These values came from the client brief or the existing Solarium site. Anything 
 4. **Ranking claim** — the footer retains `[SOURCE AND DATE]` for the “#1 in Gujarat” claim. Replace or remove it.
 5. **Legal** — the footer links Privacy to `https://solariumenergy.in/privacy-policy/` and Disclaimer to the on-page disclaimer note. The main site has no Terms page, so no Terms link is included. Add CIN and registered address if the client wants them in the footer.
 6. **Phone / WhatsApp** — uses the existing toll-free number `80030 80020` (`+91 80030 80020` for WhatsApp). Confirm WhatsApp is enabled on this number, or update `site.whatsappNumber`.
-7. **Order handling**: the quotation card and the booking form send each lead to the Solarium CRM through the site's server routes (`/api/quote`, `/api/order/upload-links`, `/api/order`). The site keeps no copy.
+7. **Order handling**: the quotation card and the booking form send each lead to the Solarium CRM through the site's server routes (`/api/quote`, `/api/order/upload-links`, `/api/order`, `/api/light-bill`). The site keeps no copy.
    - Documents upload from the browser straight into the CRM's storage through one-time links.
    - Environment variables: `CRM_INTAKE_URL` and `CRM_INTAKE_KEY` (server only), `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (browser).
    - Without the two CRM variables, development skips the call and production shows the visitor an error instead of a confirmation.

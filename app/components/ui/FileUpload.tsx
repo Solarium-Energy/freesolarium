@@ -20,6 +20,8 @@ type Props = {
   chooseLabel: string;
   /** The label of the button that removes a chosen file. */
   removeLabel: string;
+  /** What to fix, from the page. Shown under the control like a field's error, unless a refused file is named there. */
+  error?: string;
 };
 
 function formatSize(bytes: number) {
@@ -30,9 +32,13 @@ function formatSize(bytes: number) {
  * A document to upload: the drop zone while nothing is chosen, the row of the chosen file after.
  * The whole zone is a button that opens the file dialog. A refused file is named under it, in words.
  */
-export default function FileUpload({ id, label, required, hint, accept, value, onChange, check, chooseLabel, removeLabel }: Props) {
+export default function FileUpload({ id, label, required, hint, accept, value, onChange, check, chooseLabel, removeLabel, error }: Props) {
   const ref = useRef<HTMLInputElement>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
+  // A refusal is shown alone. The zone is a button, which takes no aria-invalid: the error reaches it through
+  // aria-describedby, and shows by its edge, its icon and its words.
+  const showError = Boolean(error) && !refusal;
+  const describedBy = [hint ? `${id}-hint` : null, showError ? `${id}-error` : null].filter(Boolean).join(" ");
 
   return (
     <div className="field">
@@ -67,9 +73,10 @@ export default function FileUpload({ id, label, required, hint, accept, value, o
       ) : (
         <button
           type="button"
-          className="upload"
+          id={`${id}-zone`}
+          className={error ? "upload is-invalid" : "upload"}
           aria-labelledby={`${id}-label ${id}-choose`}
-          aria-describedby={hint ? `${id}-hint` : undefined}
+          aria-describedby={describedBy || undefined}
           onClick={() => ref.current?.click()}
         >
           <Upload className="ico" aria-hidden="true" />
@@ -96,6 +103,11 @@ export default function FileUpload({ id, label, required, hint, accept, value, o
       {refusal && (
         <span className="error-text" role="alert">
           <TriangleAlert className="ico" aria-hidden="true" /> {refusal}
+        </span>
+      )}
+      {showError && (
+        <span className="error-text" id={`${id}-error`}>
+          <TriangleAlert className="ico" aria-hidden="true" /> {error}
         </span>
       )}
     </div>
