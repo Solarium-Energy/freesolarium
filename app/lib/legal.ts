@@ -23,7 +23,7 @@ export type LegalDocument = {
 
 export const PRIVACY_POLICY: LegalDocument = {
   "title": "Privacy policy",
-  "updated": "Last updated: 18 November 2026",
+  "updated": "Last updated: 28 November 2026",
   "intro": [
     {
       "type": "paragraph",
@@ -84,6 +84,18 @@ export const PRIVACY_POLICY: LegalDocument = {
         },
         {
           "type": "paragraph",
+          "text": "When you send us your light bill:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "your mobile number",
+            "your latest electricity bill",
+            "the referral number of the partner who sent you, if any"
+          ]
+        },
+        {
+          "type": "paragraph",
           "text": "With each request we also receive the page you sent it from, the page that led you to our website, and the campaign tags in the link you followed, for example from an advertisement."
         },
         {
@@ -126,7 +138,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         },
         {
           "type": "paragraph",
-          "text": "We use your information because you asked us for a quotation or a system and gave us your details for it. We do not sell your information, and we do not let other companies use it for their advertising."
+          "text": "We use your information because you asked us for a quotation or a system, or sent us your light bill, and gave us your details for it. We do not sell your information, and we do not let other companies use it for their advertising."
         }
       ]
     },
