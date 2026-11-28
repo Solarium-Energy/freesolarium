@@ -1,4 +1,4 @@
-# Solarium — ₹0 Home Solar Order Page
+# Solarium: ₹0 Home Solar Order Page
 
 A single-page Next.js (App Router) site for Solarium's **2.18 kW home solar at ₹0 effective cost** offer under PM Surya Ghar.
 
@@ -85,7 +85,7 @@ docs/
 
 Institution names are rendered as text pills rather than client logos: the supplied logo files were too small to use legibly on a single page.
 
-## Before launch — please confirm
+## Before launch: please confirm
 
 These values came from the client brief or the existing Solarium site. Anything marked **TODO** needs sign-off:
 
@@ -95,11 +95,11 @@ These values came from the client brief or the existing Solarium site. Anything 
    - Gujarat state subsidy ₹36,760
    - Effective cost ₹0
    - Multi-floor / elevated structure charges (currently `0` = "quoted after survey")
-2. **Timelines** — survey and installation windows are intentionally non-committal ("we call to schedule", "after your approval"). Add real SLAs if the client wants them.
-3. **Insurance** — insurer name, perils covered and claim process are referenced but not published. Add the policy document link if available.
-4. **Ranking claim** — the footer retains `[SOURCE AND DATE]` for the “#1 in Gujarat” claim. Replace or remove it.
-5. **Legal** — the footer links Privacy to `https://solariumenergy.in/privacy-policy/` and Disclaimer to the on-page disclaimer note. The main site has no Terms page, so no Terms link is included. Add CIN and registered address if the client wants them in the footer.
-6. **Phone / WhatsApp** — uses the existing toll-free number `80030 80020` (`+91 80030 80020` for WhatsApp). Confirm WhatsApp is enabled on this number, or update `site.whatsappNumber`.
+2. **Timelines**: survey and installation windows are intentionally non-committal ("we call to schedule", "after your approval"). Add real SLAs if the client wants them.
+3. **Insurance**: insurer name, perils covered and claim process are referenced but not published. Add the policy document link if available.
+4. **Ranking claim**: the footer retains `[SOURCE AND DATE]` for the “#1 in Gujarat” claim. Replace or remove it.
+5. **Legal**: the footer links Privacy to `https://solariumenergy.in/privacy-policy/` and Disclaimer to the on-page disclaimer note. The main site has no Terms page, so no Terms link is included. Add CIN and registered address if the client wants them in the footer.
+6. **Phone / WhatsApp**: uses the existing toll-free number `80030 80020` (`+91 80030 80020` for WhatsApp). Confirm WhatsApp is enabled on this number, or update `site.whatsappNumber`.
 7. **Order handling**: the quotation card and the booking form send each lead to the Solarium CRM through the site's server routes (`/api/quote`, `/api/order/upload-links`, `/api/order`, `/api/light-bill`). The site keeps no copy.
    - Documents upload from the browser straight into the CRM's storage through one-time links.
    - Environment variables: `CRM_INTAKE_URL` and `CRM_INTAKE_KEY` (server only), `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (browser).
