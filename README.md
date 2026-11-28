@@ -33,7 +33,7 @@ app/
     motion.css                All motion: the hero's sunrise, rise into view, scroll and touch
   lib/
     content.ts                All copy, contact details, FAQs
-    language.tsx              English and Gujarati switch
+    language.tsx              English and Gujarati switch (Gujarati only with NEXT_PUBLIC_GUJARATI_ENABLED=true)
     quotation.ts              Quotation prices, options and calculation
     quotationPdf.ts           Quotation PDF, browser side (fonts, logo, QR, a canvas per page, PDF)
     payment.ts                Solarium's payment QR and bank details, shown on the quotation PDF
@@ -110,6 +110,7 @@ These values came from the client brief or the existing Solarium site. Anything 
 - Booking form uploads: photos (JPG, PNG, WebP, HEIC, HEIF) and PDFs up to 10 MB each, MP4 videos up to 50 MB on the two site inputs.
 - The booking form requires name, 10-digit mobile, 6-digit pincode, city, DISCOM and project type before it submits.
 - All animations respect `prefers-reduced-motion`.
+- Gujarati is behind a switch: the environment variable `NEXT_PUBLIC_GUJARATI_ENABLED`. Only with the value `true` at build time does the header show the language buttons and the site offer Gujarati. Missing or any other value: English only. A changed value shows after the next deploy.
 - Fonts: Newsreader (display) and Hanken Grotesk (text), with Noto Serif Gujarati and Noto Sans Gujarati for Gujarati, loaded from Google Fonts in `app/layout.tsx`.
 
 ## Design system

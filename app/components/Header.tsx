@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { site } from "../lib/content";
-import { useLanguage } from "../lib/language";
+import { GUJARATI_ENABLED, useLanguage } from "../lib/language";
 import BookButton from "./BookButton";
 import LightBillButton from "./LightBillButton";
 import Sheet, { useSheet } from "./ui/Sheet";
@@ -98,7 +98,7 @@ export default function Header() {
           <a className="tel" href={site.phoneHref} aria-label={isGu ? `${site.phoneDisplay} પર કૉલ કરો` : `Call ${site.phoneDisplay}`}>
             <Phone className="ico" aria-hidden="true" /> <span className="tel-digits">{site.phoneDisplay}</span>
           </a>
-          <LanguageSwitch />
+          {GUJARATI_ENABLED && <LanguageSwitch />}
           <LightBillButton onDark={!solid} />
           <BookButton />
           <button
