@@ -1120,7 +1120,7 @@ html:lang(gu) .file-row span.s {
     white-space: nowrap;
   }
   .site-header .r {
-    gap: 10px;
+    gap: 8px;
   }
   .site-header .tel {
     white-space: nowrap;
@@ -1151,6 +1151,13 @@ html:lang(gu) .file-row span.s {
     max-width: 468px;
     height: auto;
     aspect-ratio: 1;
+  }
+}
+
+/* Room for the light bill button: in Gujarati, from 1120 to 1399 wide, the phone link shows its icon only. Its name stays in aria-label. */
+@media (min-width: 1120px) and (max-width: 1399px) {
+  html:lang(gu) .site-header .tel-digits {
+    display: none;
   }
 }
 
