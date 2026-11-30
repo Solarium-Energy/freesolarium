@@ -2,7 +2,7 @@
 
 import { ArrowRight, Minus, Plus } from "lucide-react";
 import { useState } from "react";
-import { FAQS, site, whatsappUrl } from "../lib/content";
+import { FAQS, WHATSAPP_GREETING, site, whatsappUrl } from "../lib/content";
 import { useLanguage } from "../lib/language";
 import Button from "./ui/Button";
 import { cx } from "./ui/cx";
@@ -24,13 +24,14 @@ export default function FaqSection() {
               : "Everything worth knowing before you reserve. If something is still unclear, talk to a real person, no call centre."}
           </p>
           <div className="talk">
-            <small>{isGu ? "સોલેરિયમ (Solarium) સાથે વાત કરો" : "Talk to Solarium"}</small>
             <div className="num">
-              <a href={site.phoneHref}>{site.phoneDisplay}</a>
+              <a href={site.phoneHref} aria-label={isGu ? `${site.phoneDisplay} પર કૉલ કરો` : `Call ${site.phoneDisplay}`}>
+                {site.phoneDisplay}
+              </a>
             </div>
             <Button
               variant="outline"
-              href={whatsappUrl("Hi Solarium, I have a question about the ₹0 home solar offer.")}
+              href={whatsappUrl(WHATSAPP_GREETING)}
               target="_blank"
               rel="noopener noreferrer"
             >

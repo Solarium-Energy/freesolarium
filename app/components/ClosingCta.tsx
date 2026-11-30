@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowRight, Check, Phone } from "lucide-react";
-import { inr, site } from "../lib/content";
+import { ArrowRight, Check, MessageCircle } from "lucide-react";
+import { WHATSAPP_GREETING, inr, site, whatsappUrl } from "../lib/content";
 import { useLanguage } from "../lib/language";
 import { EFFECTIVE_COST, STANDARD_PRICE, TOTAL_SUBSIDY } from "../lib/quotation";
 import Button from "./ui/Button";
@@ -60,8 +60,16 @@ export default function ClosingCta() {
             {isGu ? "₹0* માં બુક કરો" : "Book at ₹0*"}
             <ArrowRight className="ico" aria-hidden="true" />
           </Button>
-          <Button variant="on-dark" size="lg" href={site.phoneHref}>
-            <Phone className="ico" aria-hidden="true" /> {site.phoneDisplay}
+          {/* The number opens a WhatsApp chat with Solarium, not a call. */}
+          <Button
+            variant="on-dark"
+            size="lg"
+            href={whatsappUrl(WHATSAPP_GREETING)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={isGu ? `${site.phoneDisplay} પર WhatsApp કરો` : `WhatsApp ${site.phoneDisplay}`}
+          >
+            <MessageCircle className="ico" aria-hidden="true" /> {site.phoneDisplay}
           </Button>
         </div>
         <div className="nt">

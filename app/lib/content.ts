@@ -35,6 +35,9 @@ export function whatsappUrl(message: string) {
   return `https://wa.me/${site.whatsappNumber}?text=${encodeURIComponent(message)}`;
 }
 
+/** The first message of a chat that a visitor opens from the FAQ, the closing section or the footer. */
+export const WHATSAPP_GREETING = "Hi Solarium, I have a question about the ₹0 home solar offer.";
+
 export const inr = (value: number) =>
   `₹${Math.round(value).toLocaleString("en-IN")}`;
 
