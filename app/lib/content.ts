@@ -415,8 +415,8 @@ export const JOURNEY = [
     guTitle: "પુષ્ટિ અને ચુકવણી",
     when: "Before work starts",
     guWhen: "કામ શરૂ થાય તે પહેલાં",
-    body: "Approve the final quote, then pay. You get 100%* subsidy back.",
-    guBody: "અંતિમ ક્વોટ મંજૂર કરો, પછી ચુકવણી કરો. તમને 100%* સબસિડી પાછી મળે છે.",
+    body: "Approve the final quote, choose your payment mode, then pay.",
+    guBody: "અંતિમ ક્વોટ મંજૂર કરો, તમારી ચુકવણીની રીત પસંદ કરો, પછી ચુકવણી કરો.",
   },
   {
     n: "05",
@@ -522,8 +522,8 @@ export const FAQS = [
   {
     q: "Is it really free?",
     guQ: "શું તે ખરેખર મફત છે?",
-    a: `The effective cost is ${inr(EFFECTIVE_COST)} for the standard 2.18 kW system. You pay ${inr(STANDARD_PRICE)} for the system, yourself or through a loan, and the same ${inr(TOTAL_SUBSIDY)} comes back to your bank account as subsidy: ${inr(CENTRAL_SUBSIDY)} central assistance under PM Surya Ghar: Muft Bijli Yojana and ${inr(GUJARAT_SUBSIDY)} Gujarat state assistance. For SC / ST households the system costs ${inr(SC_ST_FIGURES.standardPrice)} and the same ${inr(totalSubsidyOf(SC_ST_FIGURES))} comes back, of which ${inr(SC_ST_FIGURES.gujaratSubsidy)} is Gujarat state assistance. You pay nothing to reserve. Site-specific customisation is quoted after the rooftop survey and confirmed by you before any work begins.`,
-    guA: `સ્ટાન્ડર્ડ 2.18 kW સિસ્ટમ માટે અસરકારક ખર્ચ (effective cost) ${inr(EFFECTIVE_COST)} છે. સિસ્ટમ માટે તમે ${inr(STANDARD_PRICE)} ચૂકવો છો, જાતે અથવા લોન દ્વારા, અને આ જ ${inr(TOTAL_SUBSIDY)} સબસિડી રૂપે તમારા બેંક ખાતામાં પાછા આવે છે: 'PM સૂર્ય ઘર: મફત વીજળી યોજના' હેઠળ ${inr(CENTRAL_SUBSIDY)} ની કેન્દ્રીય સહાય અને ${inr(GUJARAT_SUBSIDY)} ની ગુજરાત રાજ્ય સહાય. SC / ST પરિવારો માટે સિસ્ટમની કિંમત ${inr(SC_ST_FIGURES.standardPrice)} છે અને આ જ ${inr(totalSubsidyOf(SC_ST_FIGURES))} પાછા આવે છે, જેમાંથી ${inr(SC_ST_FIGURES.gujaratSubsidy)} ગુજરાત રાજ્યની સહાય છે. બુકિંગ માટે તમારે કોઈ રકમ ચૂકવવાની રહેતી નથી. રૂફટોપ સર્વે કર્યા પછી, તમારી જરૂરિયાત મુજબના ફેરફારો (customisation) સાથેનો ખર્ચ જણાવવામાં આવશે, અને કામ શરૂ થાય તે પહેલાં તમારી મંજૂરી લેવામાં આવશે.`,
+    a: `The effective cost is ${inr(EFFECTIVE_COST)} for the standard 2.18 kW system. You pay ${inr(STANDARD_PRICE)} for the system, yourself or through a loan, and the same ${inr(TOTAL_SUBSIDY)} comes back to your bank account as subsidy: ${inr(CENTRAL_SUBSIDY)} central assistance under PM Surya Ghar: Muft Bijli Yojana and ${inr(GUJARAT_SUBSIDY)} Gujarat state assistance. For SC / ST households the system costs ${inr(SC_ST_FIGURES.standardPrice)} and the same ${inr(totalSubsidyOf(SC_ST_FIGURES))} comes back, of which ${inr(SC_ST_FIGURES.gujaratSubsidy)} is Gujarat state assistance. You will pay the full amount upfront and will get the subsidy back. Your net effective cost will be ${inr(EFFECTIVE_COST)}*. Site-specific customisation is quoted after the rooftop survey and confirmed by you before any work begins.`,
+    guA: `સ્ટાન્ડર્ડ 2.18 kW સિસ્ટમ માટે અસરકારક ખર્ચ (effective cost) ${inr(EFFECTIVE_COST)} છે. સિસ્ટમ માટે તમે ${inr(STANDARD_PRICE)} ચૂકવો છો, જાતે અથવા લોન દ્વારા, અને આ જ ${inr(TOTAL_SUBSIDY)} સબસિડી રૂપે તમારા બેંક ખાતામાં પાછા આવે છે: 'PM સૂર્ય ઘર: મફત વીજળી યોજના' હેઠળ ${inr(CENTRAL_SUBSIDY)} ની કેન્દ્રીય સહાય અને ${inr(GUJARAT_SUBSIDY)} ની ગુજરાત રાજ્ય સહાય. SC / ST પરિવારો માટે સિસ્ટમની કિંમત ${inr(SC_ST_FIGURES.standardPrice)} છે અને આ જ ${inr(totalSubsidyOf(SC_ST_FIGURES))} પાછા આવે છે, જેમાંથી ${inr(SC_ST_FIGURES.gujaratSubsidy)} ગુજરાત રાજ્યની સહાય છે. તમે પૂરી રકમ પહેલાં ચૂકવશો અને સબસિડી પાછી મેળવશો. તમારો ચોખ્ખો અસરકારક ખર્ચ ${inr(EFFECTIVE_COST)}* રહેશે. રૂફટોપ સર્વે કર્યા પછી, તમારી જરૂરિયાત મુજબના ફેરફારો (customisation) સાથેનો ખર્ચ જણાવવામાં આવશે, અને કામ શરૂ થાય તે પહેલાં તમારી મંજૂરી લેવામાં આવશે.`,
   },
   {
     q: "When is the subsidy credited, and to whom?",
