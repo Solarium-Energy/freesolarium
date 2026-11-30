@@ -28,16 +28,58 @@ export function newSubmissionId(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
+const CAMPAIGN_KEYS = ["utm_source", "utm_medium", "utm_campaign"] as const;
+type CampaignTags = Partial<Record<(typeof CAMPAIGN_KEYS)[number], string>>;
+
+/** The campaign tags of an address: `utm_source`, `utm_medium` and `utm_campaign`, those that are set. */
+function campaignTags(search: string): CampaignTags {
+  const params = new URLSearchParams(search);
+  const tags: CampaignTags = {};
+  for (const key of CAMPAIGN_KEYS) {
+    const value = params.get(key)?.trim();
+    if (value) tags[key] = value;
+  }
+  return tags;
+}
+
+/* The tags of the address a visit started on. Kept in memory only, for as long as the site stays open in the
+   tab: nothing is stored in the browser. */
+let landingTags: CampaignTags | null = null;
+
+/**
+ * Notes the campaign tags of the link a visit starts with. A visitor who arrives on one page by an
+ * advertisement's link and sends a lead from another page then still counts for that advertisement.
+ * The first call wins: later calls change nothing.
+ */
+export function rememberCampaign() {
+  if (landingTags !== null || typeof window === "undefined") return;
+  landingTags = campaignTags(window.location.search);
+}
+
+/* The mobile number a visitor typed for the quotation, for the light bill page they go on to. In memory only. */
+let visitorPhone = "";
+
+export function rememberVisitorPhone(phone: string) {
+  visitorPhone = phone;
+}
+
+/** The mobile number typed earlier in this visit, or "". */
+export function rememberedVisitorPhone() {
+  return visitorPhone;
+}
+
 /** Where the visitor came from. Empty values are left out. */
 export function buildMeta(): LeadMeta {
   const meta: LeadMeta = {};
-  const params = new URLSearchParams(window.location.search);
+  // The tags of this page's address. When it has none, the tags the visit started with.
+  const here = campaignTags(window.location.search);
+  const tags = Object.keys(here).length > 0 ? here : (landingTags ?? {});
   const values: LeadMeta = {
     page_url: `${window.location.origin}${window.location.pathname}`,
     referrer: document.referrer,
-    utm_source: params.get("utm_source") ?? "",
-    utm_medium: params.get("utm_medium") ?? "",
-    utm_campaign: params.get("utm_campaign") ?? "",
+    utm_source: tags.utm_source ?? "",
+    utm_medium: tags.utm_medium ?? "",
+    utm_campaign: tags.utm_campaign ?? "",
   };
   for (const [key, value] of Object.entries(values) as [keyof LeadMeta, string | undefined][]) {
     const trimmed = value?.trim();

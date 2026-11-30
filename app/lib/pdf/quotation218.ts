@@ -9,9 +9,11 @@
 import { COMPANY_BANK_DETAILS } from "../payment";
 import { QUOTATION_TERMS_TABLE, quotationTermsClauses } from "./quotationTerms";
 import {
+  BANK_LOAN_TENURE,
   DISCOM_SHEET_OPTIONS,
   FLOOR_SHEET_OPTIONS,
   HEIGHT_SHEET_OPTIONS,
+  NBFC_LOAN_TENURE,
   QUOTATION_VALIDITY_DAYS,
   computeQuotationNumbers,
   fmtNum,
@@ -196,7 +198,7 @@ function drawPage1(ctx: CanvasRenderingContext2D, input: Quotation218Input) {
   ]);
   gap(doc);
 
-  const terms: Record<PaymentMode, { mode: string; rows: AmountRow[]; total: { label: string; note: string; amount: string } }> = {
+  const terms: Record<PaymentMode, { mode: string; rows: AmountRow[]; total: { label: string; note: string; amount: string; amountNote?: string } }> = {
     cash: {
       mode: "Cheque / NEFT / IMPS / UPI / RTGS",
       rows: [
@@ -204,16 +206,23 @@ function drawPage1(ctx: CanvasRenderingContext2D, input: Quotation218Input) {
       ],
       total: { label: "Net cost after subsidy*", note: "(1)+(2)+(3)", amount: rupees(calc.cash.netAfterSubsidy) },
     },
+    bank: {
+      mode: "Nationalized bank loan",
+      rows: [
+        { label: "Down payment 10%", note: "10% of final price", amount: rupees(calc.bank.downPayment) },
+        { label: "Loan amount 90%", note: "90% of final price", amount: rupees(calc.bank.loanAmount) },
+        { label: "Loan tenure", amount: BANK_LOAN_TENURE },
+      ],
+      total: { label: "Net cost after subsidy*", note: "(1)+(2)+(3)", amount: rupees(calc.bank.netAfterSubsidy), amountNote: "+ interest" },
+    },
     nbfc: {
       mode: "NBFC loan",
       rows: [
         { label: "Down payment 0%", amount: "₹0" },
-        { label: `Loan amount 100% (base ${rupees(calc.nbfc.base.loan)})`, note: "100% of final price", amount: rupees(calc.nbfc.loanAmount) },
-        { label: "Loan tenure", amount: "5 years (60 months)" },
-        { label: "Estimated monthly EMI", note: `${rupees(calc.nbfc.base.emi)} + on add-ons`, amount: rupees(calc.nbfc.emi) },
-        { label: "Total estimated interest in 3 EMIs", note: `${rupees(calc.nbfc.base.interest)} + on add-ons`, amount: rupees(calc.nbfc.interest) },
+        { label: "Loan amount 100%", note: "100% of final price", amount: rupees(calc.nbfc.loanAmount) },
+        { label: "Loan tenure", amount: NBFC_LOAN_TENURE },
       ],
-      total: { label: "Net cost after subsidy*", note: "(1)+(2)+(3)+interest", amount: rupees(calc.nbfc.netAfterSubsidy) },
+      total: { label: "Net cost after subsidy*", note: "(1)+(2)+(3)", amount: rupees(calc.nbfc.netAfterSubsidy), amountNote: "+ interest" },
     },
   };
   TermsBlock(doc, {

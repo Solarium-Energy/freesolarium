@@ -45,7 +45,7 @@ A part draws at the current position of the document and moves it on by its own 
 | `SignatureLines` | Lines to sign on, each with a caption |
 | `StatBand` | A few figures with their captions on a dark band |
 | `AmountBlock` | A title and rows of a label (with a fine note) and an amount. `positive` puts it on the positive ground, for money that comes back |
-| `TotalRow` | One total: a label, a note and the amount in the display face |
+| `TotalRow` | One total: a label, a note and the amount in the display face, and when given a few words after the amount, such as "+ interest" |
 | `TermsBlock` | The terms of the chosen payment mode: its name, its rows, the net cost and a footnote |
 | `PaymentDetails` | The payment QR on a white square with its caption, a table of bank details beside it, and a note under both |
 | `DataTable` | Columns by weight and rows whose cells wrap inside their column |

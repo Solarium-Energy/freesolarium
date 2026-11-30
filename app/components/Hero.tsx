@@ -99,7 +99,7 @@ export default function Hero() {
       </div>
 
       <div className="incta">
-        <Button variant="primary" size="lg" href="/book">
+        <Button variant="primary" size="lg" href="/submit-light-bill">
           {isGu ? "મારી સિસ્ટમ બુક કરો" : "Book my system"}
           <ArrowRight className="ico" aria-hidden="true" />
         </Button>

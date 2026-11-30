@@ -96,11 +96,9 @@ export const INCLUDED = [
     body: "Generation, protection, and monitoring combined.",
     guBody: "વીજ ઉત્પાદન, સુરક્ષા અને મોનિટરિંગનું સંયોજન.",
     specs: [
-      "In-built anti-islanding & optional AFCI protection",
       "Remote plant monitoring & 10 years warranty",
     ],
     guSpecs: [
-      "ઇન-બિલ્ટ એન્ટી-આઇલેન્ડિંગ અને વૈકલ્પિક AFCI સુરક્ષા",
       "રિમોટ પ્લાન્ટ મોનિટરિંગ અને 10 વર્ષની વોરંટી",
     ],
     image: "/images/products/product-02-solar-inverter.png",
@@ -173,9 +171,9 @@ export const INCLUDED = [
     guSubtitle: "S.S304 સ્ટેનલેસ સ્ટીલ ગ્રેડ",
     tag: "SS Hardware",
     guTag: "SS હાર્ડવેર",
-    body: "Full marine-grade S.S304 stainless steel hardware ensuring zero corrosion, rust, or structural weakness for 30+ years.",
+    body: "Best quality hardware ensuring zero corrosion, rust, or structural weakness for 30+ years.",
     guBody:
-      "સંપૂર્ણપણે મરીન-ગ્રેડ (marine-grade) S.S304 સ્ટેનલેસ સ્ટીલ હાર્ડવેર, જે ૩૦ વર્ષથી વધુ સમય સુધી કાટ, રસ્ટ (ઝાંખ) કે માળખાકીય નબળાઈ આવવા દેતું નથી.",
+      "શ્રેષ્ઠ ગુણવત્તાનું હાર્ડવેર, જે ૩૦ વર્ષથી વધુ સમય સુધી કાટ, રસ્ટ (ઝાંખ) કે માળખાકીય નબળાઈ આવવા દેતું નથી.",
     specs: [
       "Nut-Bolt: Marine-grade S.S304, Size M10x180",
       "Anchor Bolt: High-tensile S.S304, Size M10x100",
@@ -352,8 +350,8 @@ export const INCLUDED = [
    - ALMM: valid from 6 Jul 2026 to 5 Jul 2030, and only while the BIS licence is valid.
    - ISO 9001:2015, ISO 14001:2015 and ISO 45001:2018: valid to 20 Jul 2028, each subject to a yearly
      surveillance audit.
-   - The IEC tests cover only the 555 to 725 Wp N-type TOPCon range, not the 545 Wp panels of the home system,
-     so they are named only together with that range. */
+   The IEC tests are not named: they cover only the 555 to 725 Wp N-type TOPCon range, not the 545 Wp panels
+   of the home system. */
 export const CERTIFICATIONS = {
   heading: "Certified panels, from a certified company",
   guHeading: "પ્રમાણિત પેનલ્સ, પ્રમાણિત કંપની તરફથી",
@@ -363,11 +361,10 @@ export const CERTIFICATIONS = {
     { title: "ISO 9001:2015", guTitle: "ISO 9001:2015", note: "Quality", guNote: "ગુણવત્તા" },
     { title: "ISO 14001:2015", guTitle: "ISO 14001:2015", note: "Environment", guNote: "પર્યાવરણ" },
     { title: "ISO 45001:2018", guTitle: "ISO 45001:2018", note: "Health and safety", guNote: "આરોગ્ય અને સલામતી" },
-    { title: "IEC tested", guTitle: "IEC પરીક્ષિત", note: "555 to 725 Wp TOPCon range", guNote: "555 થી 725 Wp TOPCon રેન્જ" },
   ],
-  fine: "BIS licence R-72015466 (IS 14286, IS/IEC 61730). ISO certificates by ICV Assessments. IEC tests by URS Products and Testing on the 555 to 725 Wp TOPCon range.",
+  fine: "BIS licence R-72015466 (IS 14286, IS/IEC 61730). ISO certificates by ICV Assessments.",
   guFine:
-    "BIS લાઇસન્સ R-72015466 (IS 14286, IS/IEC 61730). ICV Assessments દ્વારા ISO પ્રમાણપત્રો. 555 થી 725 Wp TOPCon રેન્જ પર URS Products and Testing દ્વારા IEC પરીક્ષણો.",
+    "BIS લાઇસન્સ R-72015466 (IS 14286, IS/IEC 61730). ICV Assessments દ્વારા ISO પ્રમાણપત્રો.",
 } as const;
 
 export const INSTITUTIONS = [
@@ -384,22 +381,22 @@ export const JOURNEY = [
   {
     n: "01",
     guN: "૦૧",
-    title: "Book online",
-    guTitle: "ઓનલાઇન બુક કરો",
+    title: "Apply for subsidy",
+    guTitle: "સબસિડી માટે અરજી કરો",
     when: "Today",
     guWhen: "આજે જ",
-    body: "Share basic details and see your quotation.",
-    guBody: "મૂળભૂત વિગતો આપો અને તમારું ક્વોટેશન જુઓ.",
+    body: "Share your electricity bill and apply for subsidy.",
+    guBody: "તમારું વીજળીનું બિલ આપો અને સબસિડી માટે અરજી કરો.",
   },
   {
     n: "02",
     guN: "૦૨",
-    title: "Share documents",
-    guTitle: "દસ્તાવેજો આપો",
+    title: "Book your order",
+    guTitle: "તમારો ઓર્ડર બુક કરો",
     when: "Same day",
     guWhen: "તે જ દિવસે",
-    body: "Upload bill and required documents. We confirm your order.",
-    guBody: "વીજળીનું બિલ અને જરૂરી દસ્તાવેજો અપલોડ કરો. અમે તમારો ઓર્ડર કન્ફર્મ કરીએ છીએ.",
+    body: "Get online quotation and submit documents.",
+    guBody: "ઓનલાઇન ક્વોટેશન મેળવો અને દસ્તાવેજો સબમિટ કરો.",
   },
   {
     n: "03",

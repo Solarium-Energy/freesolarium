@@ -14,7 +14,7 @@ import ResultScreen from "../components/ui/ResultScreen";
 import { site, whatsappUrl } from "../lib/content";
 import { IMAGE_TYPES, checkFile, fileType } from "../lib/fileChecks";
 import { useLanguage } from "../lib/language";
-import { buildMeta, isConfirmed, newSubmissionId, postJson, type PostResult } from "../lib/leadClient";
+import { buildMeta, isConfirmed, newSubmissionId, postJson, rememberedVisitorPhone, type PostResult } from "../lib/leadClient";
 
 /* The light bill input of the booking form: photos or a PDF. */
 const BILL_ACCEPT = `${IMAGE_TYPES},application/pdf`;
@@ -70,7 +70,8 @@ function showFirst(errors: FieldErrors) {
 /** The light bill page: a mobile number, the latest light bill and a referral number, sent to the CRM. */
 export default function LightBillForm() {
   const { isGu } = useLanguage();
-  const [phone, setPhone] = useState("");
+  // A visitor who comes from the quotation has typed the mobile number there already.
+  const [phone, setPhone] = useState(rememberedVisitorPhone);
   const [bill, setBill] = useState<File | null>(null);
   // What the visitor typed in "Referral number". Until then the field shows the number from the link.
   const [referralTyped, setReferralTyped] = useState<string | null>(null);
@@ -349,8 +350,8 @@ export default function LightBillForm() {
               <h1 className="h-sec">{isGu ? "તમારું લાઇટ બિલ મોકલો" : "Submit your light bill"}</h1>
               <p className="muted">
                 {isGu
-                  ? "અમને તમારું નવીનતમ લાઇટ બિલ અને તમારો મોબાઇલ નંબર મોકલો. અમારી ટીમ તમારું બિલ તપાસશે અને તમારા ઘર માટે સોલર વિશે તમારો સંપર્ક કરશે."
-                  : "Send us your latest light bill and your mobile number. Our team will check your bill and contact you about solar for your home."}
+                  ? "અમને તમારું નવીનતમ લાઇટ બિલ અને તમારો મોબાઇલ નંબર મોકલો. અમારી ટીમ તમારું બિલ તપાસશે અને સબસિડીની અરજી તથા તમારા ઘર માટે સોલર વિશે તમારો સંપર્ક કરશે."
+                  : "Send us your latest light bill and your mobile number. Our team will check your bill and contact you about subsidy application and solar for your home."}
               </p>
             </div>
 

@@ -1,8 +1,9 @@
 /* The quotation's numbers: the figures of each category, the option lists and the calculation. The bar, the
    sheet, the PDF and the request to the CRM all read them from here, and no figure is typed anywhere else. */
 
-/** The two payment modes of the quotation: cheque, NEFT, IMPS, UPI or RTGS (`cash`), or an NBFC loan. */
-export type PaymentMode = "cash" | "nbfc";
+/** The three payment modes of the quotation: cheque, NEFT, IMPS, UPI or RTGS (`cash`), a nationalized bank
+    loan (`bank`), or an NBFC loan (`nbfc`). */
+export type PaymentMode = "cash" | "bank" | "nbfc";
 
 /** What the quotation sheet and the PDF show about the visitor and their choices. */
 export interface QuotationFormData {
@@ -68,11 +69,11 @@ export const GUJARAT_SUBSIDY = GENERAL_FIGURES.gujaratSubsidy;
 export const TOTAL_SUBSIDY = totalSubsidyOf(GENERAL_FIGURES);
 export const EFFECTIVE_COST = Math.max(0, STANDARD_PRICE - TOTAL_SUBSIDY);
 
-/* The NBFC loan: the EMI and the interest of the first three EMIs are in proportion to the loan, from these
-   figures for a loan of 97,290. Solarium will send a loan table later. */
-export const NBFC_BASE_LOAN = 97_290;
-export const NBFC_BASE_EMI = 2_351;
-export const NBFC_BASE_INTEREST = 3_780;
+/* The loans. A nationalized bank lends 90% of the upfront payment, an NBFC all of it. The quotation shows no
+   EMI and no interest figure: the interest is the lender's, so the net cost reads "amount + interest". */
+export const BANK_LOAN_SHARE = 0.9;
+export const BANK_LOAN_TENURE = "5 to 10 years";
+export const NBFC_LOAN_TENURE = "5 years (60 months)";
 
 export const FLOOR_SHEET_OPTIONS = [
   { label: "G+1", displayPrice: "Included", isIncluded: true, extra: 0 },
@@ -108,7 +109,7 @@ export function optionCharge(option: { displayPrice: string; extra: number; isIn
 /**
  * Everything the quotation shows, for a category and three choices: the category's figures, the add-ons, the
  * upfront payment (standard price plus add-ons), the effective cost (upfront payment less the total subsidy)
- * and the two payment modes. No consumer does this arithmetic itself.
+ * and the three payment modes. No consumer does this arithmetic itself.
  */
 export function computeQuotationNumbers(floor: string, structureHeight: string, discom: string, category: Category = null) {
   const figures = categoryFigures(category);
@@ -124,10 +125,12 @@ export function computeQuotationNumbers(floor: string, structureHeight: string, 
   // 1. Cheque, NEFT, IMPS, UPI or RTGS: 100% of the upfront payment before dispatch, nothing earlier.
   const cashBeforeDispatch = finalPrice;
 
-  // 2. NBFC loan (0% down, 100% loan). The row notes show the same rule applied to the standard price.
+  // 2. Nationalized bank loan (10% down, 90% loan), in whole rupees that add up to the upfront payment.
+  const bankLoanAmount = Math.round(finalPrice * BANK_LOAN_SHARE);
+  const bankDownPayment = finalPrice - bankLoanAmount;
+
+  // 3. NBFC loan (0% down, 100% loan).
   const nbfcLoanAmount = finalPrice;
-  const nbfcEmi = Math.round((NBFC_BASE_EMI * nbfcLoanAmount) / NBFC_BASE_LOAN);
-  const nbfcInterest = Math.round((NBFC_BASE_INTEREST * nbfcLoanAmount) / NBFC_BASE_LOAN);
 
   return {
     systemPrice: figures.systemPrice,
@@ -147,16 +150,15 @@ export function computeQuotationNumbers(floor: string, structureHeight: string, 
       beforeDispatch: cashBeforeDispatch,
       netAfterSubsidy: effectiveCost,
     },
+    /* For both loans the net cost is the effective cost, to which the lender's interest comes. */
+    bank: {
+      downPayment: bankDownPayment,
+      loanAmount: bankLoanAmount,
+      netAfterSubsidy: effectiveCost,
+    },
     nbfc: {
       loanAmount: nbfcLoanAmount,
-      emi: nbfcEmi,
-      interest: nbfcInterest,
-      netAfterSubsidy: effectiveCost + nbfcInterest,
-      base: {
-        loan: figures.standardPrice,
-        emi: Math.round((NBFC_BASE_EMI * figures.standardPrice) / NBFC_BASE_LOAN),
-        interest: Math.round((NBFC_BASE_INTEREST * figures.standardPrice) / NBFC_BASE_LOAN),
-      },
+      netAfterSubsidy: effectiveCost,
     },
   };
 }
@@ -187,21 +189,9 @@ export const DISCOM_OPTIONS = [
   { label: "Other", crm: "Other", guLabel: "અન્ય (Other)", sub: "Our team will contact you", guSub: "અમારી ટીમ તમારો સંપર્ક કરશે", extra: 0, custom: true },
 ] as const;
 
-/* The sheet's payment modes in the CRM's values, and the loan figures shown for the loan. */
-export const PAYMENT_MODE_VALUES: Record<PaymentMode, string> = { cash: "cash", nbfc: "nbfc-loan" };
-
-export function loanFigures(mode: PaymentMode | null, calc: ReturnType<typeof computeQuotationNumbers>) {
-  if (mode === "nbfc") {
-    return {
-      down_payment: 0,
-      loan_amount: calc.nbfc.loanAmount,
-      emi: calc.nbfc.emi,
-      interest_first_3_emis: calc.nbfc.interest,
-      net_cost: calc.nbfc.netAfterSubsidy,
-    };
-  }
-  return undefined;
-}
+/* The sheet's payment modes in the CRM's values. No loan figures go with them: the sheet shows no EMI and no
+   interest, and the loan and the down payment follow from the total and the mode. */
+export const PAYMENT_MODE_VALUES: Record<PaymentMode, string> = { cash: "cash", bank: "bank-loan", nbfc: "nbfc-loan" };
 
 export type Category        = "general" | "sc-st" | null;
 export type FloorOption     = (typeof FLOOR_OPTIONS)[number]["label"] | "";

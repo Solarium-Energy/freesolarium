@@ -663,8 +663,9 @@ export function AmountBlock(doc: Doc, content: { title: string; rows: AmountRow[
   doc.y = top + height;
 }
 
-/** One total row: a label with its note, and the amount in the display face, on `muted` under a strong rule. */
-export function TotalRow(doc: Doc, content: { label: string; note?: string; amount: string }) {
+/** One total row: a label with its note, and the amount in the display face, on `muted` under a strong rule.
+    `amountNote` is a few words after the amount, in the label face, such as "+ interest". */
+export function TotalRow(doc: Doc, content: { label: string; note?: string; amount: string; amountNote?: string }) {
   const { ctx, x, width } = doc;
   const top = doc.y;
   const height = 44;
@@ -673,7 +674,12 @@ export function TotalRow(doc: Doc, content: { label: string; note?: string; amou
   hline(ctx, x, x + width, top, "foreground");
   drawText(ctx, content.label, x + 10, top + 19, "labelStrong", "foreground");
   if (content.note) drawText(ctx, content.note, x + 10, top + 33, "small", "muted-foreground");
-  drawText(ctx, content.amount, x + width - 10, top + 30, "figure", "foreground", "right");
+  let amountRight = x + width - 10;
+  if (content.amountNote) {
+    drawText(ctx, content.amountNote, amountRight, top + 30, "labelStrong", "foreground", "right");
+    amountRight -= measure(ctx, content.amountNote, "labelStrong") + 5;
+  }
+  drawText(ctx, content.amount, amountRight, top + 30, "figure", "foreground", "right");
   doc.y = top + height;
 }
 
@@ -683,7 +689,7 @@ export function TotalRow(doc: Doc, content: { label: string; note?: string; amou
  */
 export function TermsBlock(
   doc: Doc,
-  content: { title: string; mode: string; rows: AmountRow[]; total: { label: string; note?: string; amount: string }; footnote: string }
+  content: { title: string; mode: string; rows: AmountRow[]; total: { label: string; note?: string; amount: string; amountNote?: string }; footnote: string }
 ) {
   const { ctx, x, width } = doc;
   const top = doc.y;

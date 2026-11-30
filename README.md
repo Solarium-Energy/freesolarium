@@ -49,7 +49,8 @@ app/
     legal/                    Layout of the privacy policy and terms pages
     Motion.tsx                Motion controller: marks parts as they come into view (see docs/motion.md)
     Header.tsx                Header + phone menu
-    BookButton.tsx            "Book at ₹0*" button
+    BookButton.tsx            "Book at ₹0*" button (opens the light bill page)
+    CampaignMemory.tsx        Notes the campaign tags of the link a visit starts with
     Hero.tsx                  Hero with the sun, the price and the quotation bar
     StatsBand.tsx
     ComponentExplorer.tsx     What you get: the ten components
@@ -62,7 +63,7 @@ app/
     Footer.tsx
     PhoneDock.tsx             Price and action bar on phones
     TestModeBar.tsx           Shown in test mode (?test=1)
-  book/page.tsx               Booking form (/book)
+  book/page.tsx               Booking form (/book): kept, no button leads to it for now
   submit-light-bill/          Light bill page (/submit-light-bill)
   privacy/page.tsx            Privacy policy (/privacy)
   terms/page.tsx              Terms of service (/terms)
@@ -107,7 +108,7 @@ These values came from the client brief or the existing Solarium site. Anything 
 
 ## Notes
 
-- Booking form uploads: photos (JPG, PNG, WebP, HEIC, HEIF) and PDFs up to 10 MB each, MP4 videos up to 50 MB on the two site inputs.
+- Uploads on the booking form and the light bill page: photos (JPG, PNG, WebP, and also HEIC, HEIF, GIF, TIFF, BMP and AVIF when one is chosen) and PDFs up to 10 MB each, MP4 videos up to 50 MB on the two site inputs of the booking form.
 - The booking form requires name, 10-digit mobile, 6-digit pincode, city, DISCOM and project type before it submits.
 - All animations respect `prefers-reduced-motion`.
 - Gujarati is behind a switch: the environment variable `NEXT_PUBLIC_GUJARATI_ENABLED`. Only with the value `true` at build time does the header show the language buttons and the site offer Gujarati. Missing or any other value: English only. A changed value shows after the next deploy.

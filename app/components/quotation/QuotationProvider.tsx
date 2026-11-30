@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
-import { buildMeta, isConfirmed, newSubmissionId, postJson, type PostResult } from "../../lib/leadClient";
+import { buildMeta, isConfirmed, newSubmissionId, postJson, rememberVisitorPhone, type PostResult } from "../../lib/leadClient";
 import {
   DISCOM_OPTIONS,
   FLOOR_OPTIONS,
@@ -10,7 +10,6 @@ import {
   QUOTE_NO_PATTERN,
   STRUCTURE_HEIGHT_OPTIONS,
   computeQuotationNumbers,
-  loanFigures,
   type Category,
   type DiscomOption,
   type FloorOption,
@@ -115,7 +114,6 @@ function useQuotationState() {
         // The key stays in the request as the contract has it: 0 in every priced quotation, as nothing is paid at booking.
         booking_amount: priced ? 0 : undefined,
         payment_mode: priced && mode ? PAYMENT_MODE_VALUES[mode] : undefined,
-        loan: priced ? loanFigures(mode, calc) : undefined,
       },
     };
   }
@@ -226,8 +224,10 @@ function useQuotationState() {
     setStep("details");
   }
 
-  /** "Book my system" on the quotation step leaves the page: the last numbers are sent first. */
+  /** "Book my system" on the quotation step leaves for the light bill page: the last numbers are sent first,
+      and the mobile number goes along, so the visitor does not type it twice. */
   function leaveForBooking() {
+    rememberVisitorPhone(mobile);
     void sendQuote({ keepalive: true });
   }
 

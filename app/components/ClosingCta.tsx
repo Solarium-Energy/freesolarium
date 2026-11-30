@@ -56,7 +56,7 @@ export default function ClosingCta() {
           ))}
         </div>
         <div className="cta">
-          <Button variant="sun" size="lg" href="/book">
+          <Button variant="sun" size="lg" href="/submit-light-bill">
             {isGu ? "₹0* માં બુક કરો" : "Book at ₹0*"}
             <ArrowRight className="ico" aria-hidden="true" />
           </Button>

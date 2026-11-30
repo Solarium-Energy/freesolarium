@@ -13,8 +13,7 @@ const LINKS = [
   { label: "How it works", guLabel: "તે કેવી રીતે કામ કરે છે", href: "/#how" },
   { label: "FAQ", guLabel: "વારંવાર પૂછાતા પ્રશ્નો (FAQ)", href: "/#faq" },
   { label: "Get your quotation", guLabel: "તમારું ક્વોટેશન મેળવો", href: "/#quotation" },
-  { label: "Book at 0*", guLabel: "૦* થી બુકિંગ શરૂ કરો", href: "/book" },
-  { label: "Submit Light Bill", guLabel: "લાઇટ બિલ મોકલો", href: "/submit-light-bill" },
+  { label: "Book at 0*", guLabel: "૦* થી બુકિંગ શરૂ કરો", href: "/submit-light-bill" },
 ];
 
 function LinkedInIcon({ className }: { className?: string }) {

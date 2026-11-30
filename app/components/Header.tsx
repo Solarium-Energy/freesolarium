@@ -8,7 +8,6 @@ import { useSyncExternalStore } from "react";
 import { site } from "../lib/content";
 import { GUJARATI_ENABLED, useLanguage } from "../lib/language";
 import BookButton from "./BookButton";
-import LightBillButton from "./LightBillButton";
 import Sheet, { useSheet } from "./ui/Sheet";
 import { cx } from "./ui/cx";
 
@@ -99,7 +98,6 @@ export default function Header() {
             <Phone className="ico" aria-hidden="true" /> <span className="tel-digits">{site.phoneDisplay}</span>
           </a>
           {GUJARATI_ENABLED && <LanguageSwitch />}
-          <LightBillButton onDark={!solid} />
           <BookButton />
           <button
             type="button"
@@ -133,7 +131,6 @@ export default function Header() {
         <a className="menu-tel" href={site.phoneHref}>
           <Phone className="ico" aria-hidden="true" /> {site.phoneDisplay}
         </a>
-        <LightBillButton block onClick={() => menu.hide()} />
         <BookButton block onClick={() => menu.hide()} />
       </Sheet>
     </>

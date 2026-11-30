@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import CampaignMemory from "./components/CampaignMemory";
 import Motion from "./components/Motion";
 import { LanguageProvider } from "./lib/language";
 
@@ -75,6 +76,7 @@ export default function RootLayout({
       <body className="sol web">
         <LanguageProvider>{children}</LanguageProvider>
         <Motion />
+        <CampaignMemory />
       </body>
     </html>
   );

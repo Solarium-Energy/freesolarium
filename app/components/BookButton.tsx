@@ -7,7 +7,7 @@ import Button from "./ui/Button";
 export default function BookButton({ block, onClick }: { block?: boolean; onClick?: () => void }) {
   const { isGu } = useLanguage();
   return (
-    <Button variant="sun" href="/book" block={block} onClick={onClick}>
+    <Button variant="sun" href="/submit-light-bill" block={block} onClick={onClick}>
       {isGu ? "₹0* માં બુક કરો" : "Book at ₹0*"}
     </Button>
   );

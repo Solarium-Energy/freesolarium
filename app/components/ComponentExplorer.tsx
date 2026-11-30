@@ -256,7 +256,7 @@ export default function ComponentExplorer() {
             </svg>
             {isGu ? CERTIFICATIONS.guHeading : CERTIFICATIONS.heading}
           </h3>
-          {/* The six cells arrive one after another, as the cells of the stats band do. */}
+          {/* The cells arrive one after another, as the cells of the stats band do. */}
           <ul className="certs-g" data-mo-group="">
             {CERTIFICATIONS.items.map((item) => (
               <li className="bracket" key={item.title}>

@@ -5,9 +5,11 @@ import { useState, type ReactNode } from "react";
 import { inr, site } from "../../lib/content";
 import { useLanguage } from "../../lib/language";
 import {
+  BANK_LOAN_TENURE,
   DISCOM_SHEET_OPTIONS,
   FLOOR_SHEET_OPTIONS,
   HEIGHT_SHEET_OPTIONS,
+  NBFC_LOAN_TENURE,
   QUOTATION_VALIDITY_DAYS,
   fmtNum,
   optionCharge,
@@ -26,6 +28,7 @@ import { useQuotation } from "./QuotationProvider";
 
 const MODES: { mode: PaymentMode; title: string }[] = [
   { mode: "cash", title: "Cheque / NEFT / IMPS / UPI / RTGS" },
+  { mode: "bank", title: "Nationalized bank loan" },
   { mode: "nbfc", title: "NBFC loan" },
 ];
 
@@ -236,6 +239,12 @@ function QuotationStep() {
   const { isGu } = useLanguage();
   const calc = q.calc;
   const rupees = (amount: number) => `₹${fmtNum(amount)}`;
+  // A loan's net cost: the amount, and the words that the lender's interest comes on top. No interest figure.
+  const plusInterest = (amount: number) => (
+    <>
+      {rupees(amount)} <span className="pt-plus">+ interest</span>
+    </>
+  );
 
   // What the visitor pays: the system, the discount, the three extras, and the upfront sum. The figures are
   // the chosen category's. SC / ST has no system price and discount yet, so its block starts with the standard
@@ -276,18 +285,17 @@ function QuotationStep() {
       { label: "Before dispatch", note: "100% of the upfront payment", value: rupees(calc.cash.beforeDispatch) },
       { label: "Net cost after subsidy*", note: "(1)+(2)+(3)", value: rupees(calc.cash.netAfterSubsidy), kind: "total" },
     ],
+    bank: [
+      { label: "Down payment 10%", note: "10% of final price", value: rupees(calc.bank.downPayment) },
+      { label: "Loan amount 90%", note: "90% of final price", value: rupees(calc.bank.loanAmount) },
+      { label: "Loan tenure", value: BANK_LOAN_TENURE },
+      { label: "Net cost after subsidy*", note: "(1)+(2)+(3)", value: plusInterest(calc.bank.netAfterSubsidy), kind: "total" },
+    ],
     nbfc: [
       { label: "Down payment 0%", value: "₹0" },
-      { label: `Loan amount 100% (base ${rupees(calc.nbfc.base.loan)})`, note: "100% of final price", value: rupees(calc.nbfc.loanAmount) },
-      { label: "Loan tenure", value: "5 years (60 months)" },
-      { label: "Estimated monthly EMI", note: `${rupees(calc.nbfc.base.emi)} + on add-ons`, value: rupees(calc.nbfc.emi) },
-      { label: "Total estimated interest in 3 EMIs", note: `${rupees(calc.nbfc.base.interest)} + on add-ons`, value: rupees(calc.nbfc.interest) },
-      {
-        label: "Net cost after subsidy*",
-        note: "(1)+(2)+(3)+interest",
-        value: rupees(calc.nbfc.netAfterSubsidy),
-        kind: "total",
-      },
+      { label: "Loan amount 100%", note: "100% of final price", value: rupees(calc.nbfc.loanAmount) },
+      { label: "Loan tenure", value: NBFC_LOAN_TENURE },
+      { label: "Net cost after subsidy*", note: "(1)+(2)+(3)", value: plusInterest(calc.nbfc.netAfterSubsidy), kind: "total" },
     ],
   };
   const mode = q.paymentMode ?? "cash";
@@ -407,7 +415,7 @@ function QuotationFooter({ backLabel }: { backLabel: string }) {
       <Button
         variant="outline"
         size="lg"
-        href="/book"
+        href="/submit-light-bill"
         onClick={(event) => {
           if (!settled()) {
             event.preventDefault();

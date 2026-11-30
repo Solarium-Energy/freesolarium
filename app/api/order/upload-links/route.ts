@@ -10,6 +10,10 @@ const MAX_SIZE = new Map<string, number>([
   ["image/webp", 10 * MB],
   ["image/heic", 10 * MB],
   ["image/heif", 10 * MB],
+  ["image/gif", 10 * MB],
+  ["image/tiff", 10 * MB],
+  ["image/bmp", 10 * MB],
+  ["image/avif", 10 * MB],
   ["application/pdf", 10 * MB],
   ["video/mp4", 50 * MB],
 ]);
