@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import LightBillForm from "./LightBillForm";
+import { SHARE_IMAGE } from "../lib/shareImage";
 
 export const metadata: Metadata = {
   title: "Submit your light bill | Solarium",
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
     siteName: "Solarium Green Energy",
-    images: [{ url: "/images/home-solar.png", width: 1024, height: 1024 }],
+    images: [SHARE_IMAGE],
   },
 };
 

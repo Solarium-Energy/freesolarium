@@ -3,6 +3,7 @@ import "./globals.css";
 import CampaignMemory from "./components/CampaignMemory";
 import Motion from "./components/Motion";
 import { LanguageProvider } from "./lib/language";
+import { SHARE_IMAGE } from "./lib/shareImage";
 
 /* Sets html.mo before the first paint, unless the visitor has asked for reduced motion. The motion
    stylesheet hides nothing without this class, so the page is complete without JavaScript. */
@@ -36,14 +37,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
     siteName: "Solarium Green Energy",
-    images: [{ url: "/images/home-solar.png", width: 1024, height: 1024 }],
+    images: [SHARE_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: "Solar for your home at ₹0 | Solarium",
     description:
       "A complete 2.18 kW rooftop solar system for eligible Gujarat homes. Book online. Pay & get 100% subsidy in return.",
-    images: ["/images/home-solar.png"],
+    images: [SHARE_IMAGE],
   },
 };
 

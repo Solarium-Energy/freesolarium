@@ -73,7 +73,7 @@ app/
   api/order/upload-links/     One-time upload links for the booking form's documents
   api/_lib/                   Request checks and the CRM call, shared by the endpoints
 public/
-  images/                     Hero / product imagery, the payment QR
+  images/                     Hero / product imagery, the payment QR, the link preview picture (share-card.jpg)
   clients/                    Client marks for the logo wall
 scripts/
   solarium_check.mjs          Design rule checker (npm run check:design)

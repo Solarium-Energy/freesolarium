@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import LegalPage from "../components/legal/LegalPage";
 import { TERMS_OF_SERVICE } from "../lib/legal";
+import { SHARE_IMAGE } from "../lib/shareImage";
 
 export const metadata: Metadata = {
   title: "Terms of Service | Solarium",
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
     siteName: "Solarium Green Energy",
-    images: [{ url: "/images/home-solar.png", width: 1024, height: 1024 }],
+    images: [SHARE_IMAGE],
   },
 };
 
