@@ -2,7 +2,7 @@
 
 import { ArrowRight, Minus, Plus } from "lucide-react";
 import { useState } from "react";
-import { FAQS, WHATSAPP_GREETING, site, whatsappUrl } from "../lib/content";
+import { FAQS, WHATSAPP_LINK, site, whatsappLabel } from "../lib/content";
 import { useLanguage } from "../lib/language";
 import Button from "./ui/Button";
 import { cx } from "./ui/cx";
@@ -25,15 +25,13 @@ export default function FaqSection() {
           </p>
           <div className="talk">
             <div className="num">
-              <a href={site.phoneHref} aria-label={isGu ? `${site.phoneDisplay} પર કૉલ કરો` : `Call ${site.phoneDisplay}`}>
+              <a {...WHATSAPP_LINK} aria-label={whatsappLabel(isGu)}>
                 {site.phoneDisplay}
               </a>
             </div>
             <Button
               variant="outline"
-              href={whatsappUrl(WHATSAPP_GREETING)}
-              target="_blank"
-              rel="noopener noreferrer"
+              {...WHATSAPP_LINK}
             >
               {isGu ? "WhatsApp પર પૂછો" : "Ask on WhatsApp"}
               <ArrowRight className="ico" aria-hidden="true" />

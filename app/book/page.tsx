@@ -12,7 +12,7 @@ import { Field, Input, Select, TextArea } from "../components/ui/Field";
 import FileUpload from "../components/ui/FileUpload";
 import ResultScreen from "../components/ui/ResultScreen";
 import { useLanguage } from "../lib/language";
-import { site, whatsappUrl } from "../lib/content";
+import { WHATSAPP_LINK, whatsappUrl } from "../lib/content";
 import { buildMeta, isConfirmed, newSubmissionId, postJson, type PostResult } from "../lib/leadClient";
 import { IMAGE_TYPES, MAX_MB, checkFile, fileType } from "../lib/fileChecks";
 
@@ -777,12 +777,12 @@ export default function BookPage() {
                   {submitError.kind === "rate"
                     ? isGu
                       ? "અત્યારે ઘણી બધી વિનંતીઓ આવી છે. કૃપા કરીને થોડી મિનિટો પછી ફરી પ્રયાસ કરો અથવા "
-                      : "Too many requests right now. Please try again in a few minutes or call "
+                      : "Too many requests right now. Please try again in a few minutes or message us on WhatsApp at "
                     : isGu
                       ? "અમે તમારી વિનંતી સબમિટ કરી શક્યા નથી. કૃપા કરીને "
-                      : "We could not submit your request. Please call "}
-                  <a href={site.phoneHref}>8003080020</a>
-                  {isGu ? " પર કૉલ કરો." : "."}
+                      : "We could not submit your request. Please message us on WhatsApp at "}
+                  <a {...WHATSAPP_LINK}>8003080020</a>
+                  {isGu ? " પર WhatsApp કરો." : "."}
                   {submitError.detail ? ` ${submitError.detail}` : ""}
                 </Alert>
               )}

@@ -1,11 +1,11 @@
 "use client";
 
-import { Menu, Phone } from "lucide-react";
+import { Menu, MessageCircle } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
-import { site } from "../lib/content";
+import { WHATSAPP_LINK, site, whatsappLabel } from "../lib/content";
 import { GUJARATI_ENABLED, useLanguage } from "../lib/language";
 import BookButton from "./BookButton";
 import Sheet, { useSheet } from "./ui/Sheet";
@@ -94,8 +94,9 @@ export default function Header() {
           ))}
         </nav>
         <div className="r">
-          <a className="tel" href={site.phoneHref} aria-label={isGu ? `${site.phoneDisplay} પર કૉલ કરો` : `Call ${site.phoneDisplay}`}>
-            <Phone className="ico" aria-hidden="true" /> <span className="tel-digits">{site.phoneDisplay}</span>
+          {/* The number opens a WhatsApp chat with Solarium, not a call. */}
+          <a className="tel" {...WHATSAPP_LINK} aria-label={whatsappLabel(isGu)}>
+            <MessageCircle className="ico" aria-hidden="true" /> <span className="tel-digits">{site.phoneDisplay}</span>
           </a>
           {GUJARATI_ENABLED && <LanguageSwitch />}
           <BookButton />
@@ -128,8 +129,8 @@ export default function Header() {
             </Link>
           ))}
         </nav>
-        <a className="menu-tel" href={site.phoneHref}>
-          <Phone className="ico" aria-hidden="true" /> {site.phoneDisplay}
+        <a className="menu-tel" {...WHATSAPP_LINK} aria-label={whatsappLabel(isGu)} onClick={() => menu.hide()}>
+          <MessageCircle className="ico" aria-hidden="true" /> {site.phoneDisplay}
         </a>
         <BookButton block onClick={() => menu.hide()} />
       </Sheet>

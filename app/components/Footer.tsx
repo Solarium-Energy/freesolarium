@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { DISCLAIMER, WHATSAPP_GREETING, site, whatsappUrl } from "../lib/content";
+import { DISCLAIMER, WHATSAPP_LINK, site, whatsappLabel } from "../lib/content";
 import { useLanguage } from "../lib/language";
 
 const LINKS = [
@@ -127,17 +127,11 @@ export default function Footer() {
           <div>
             <h4>{isGu ? "અમારો સંપર્ક કરો" : "Get in touch"}</h4>
             {/* The number opens a WhatsApp chat with Solarium, not a call. */}
-            <a
-              className="big"
-              href={whatsappUrl(WHATSAPP_GREETING)}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={isGu ? `${site.phoneDisplay} પર WhatsApp કરો` : `WhatsApp ${site.phoneDisplay}`}
-            >
+            <a className="big" {...WHATSAPP_LINK} aria-label={whatsappLabel(isGu)}>
               {site.phoneDisplay}
             </a>
             <span className="ft-line">
-              {isGu ? "ટોલ-ફ્રી · સોમથી શનિ, સવારે ૯:૩૦ થી સાંજે ૬:૩૦" : "Toll-free · Mon to Sat, 9:30 am to 6:30 pm"}
+              {isGu ? "WhatsApp · સોમથી શનિ, સવારે ૯:૩૦ થી સાંજે ૬:૩૦" : "WhatsApp · Mon to Sat, 9:30 am to 6:30 pm"}
             </span>
             <a href={`mailto:${site.email}`}>{site.email}</a>
             <span className="ft-line">

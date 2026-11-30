@@ -20,7 +20,6 @@ export const site = {
   legalName: "Solarium Green Energy Ltd",
   tagline: "India's integrated solar company",
   phoneDisplay: "80030 80020",
-  phoneHref: "tel:+918003080020",
   whatsappNumber: "918003080020",
   email: "info@solariumenergy.in",
   address:
@@ -35,8 +34,21 @@ export function whatsappUrl(message: string) {
   return `https://wa.me/${site.whatsappNumber}?text=${encodeURIComponent(message)}`;
 }
 
-/** The first message of a chat that a visitor opens from the FAQ, the closing section or the footer. */
+/** The first message of a chat that a visitor opens from any of the site's numbers. */
 export const WHATSAPP_GREETING = "Hi Solarium, I have a question about the ₹0 home solar offer.";
+
+/* The site's number opens a WhatsApp chat everywhere, never a call (Mohit, 30 Nov 2026). Every link on it uses
+   these: the chat with the greeting, in a new tab, and a name that says it is WhatsApp. */
+export const WHATSAPP_LINK = {
+  href: whatsappUrl(WHATSAPP_GREETING),
+  target: "_blank",
+  rel: "noopener noreferrer",
+} as const;
+
+/** The name a screen reader gives a link on the number: "WhatsApp 80030 80020". */
+export function whatsappLabel(isGu: boolean) {
+  return isGu ? `${site.phoneDisplay} પર WhatsApp કરો` : `WhatsApp ${site.phoneDisplay}`;
+}
 
 export const inr = (value: number) =>
   `₹${Math.round(value).toLocaleString("en-IN")}`;

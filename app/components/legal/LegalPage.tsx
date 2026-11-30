@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
-import { site } from "../../lib/content";
+import { WHATSAPP_LINK, site } from "../../lib/content";
 import type { LegalBlock, LegalDocument } from "../../lib/legal";
 import Footer from "../Footer";
 import Header from "../Header";
 import { BackHome, EnglishOnlyNote, LegalEyebrow } from "./LegalChrome";
 
-/* Email addresses, the phone number and this site's two page addresses become links. The words stay as they are. */
+/* Email addresses, the phone number and this site's two page addresses become links. The words stay as they are:
+   the number opens a WhatsApp chat, like every number on the site. */
 const LINKABLE = new RegExp(
   `([\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+)|(${site.phoneDisplay.replace(/ /g, "\\s")})|(solariumenergy\\.org\\/(?:privacy|terms))\\b`,
   "g"
@@ -27,7 +28,7 @@ function withLinks(text: string): ReactNode[] {
       );
     } else if (phone) {
       parts.push(
-        <a key={at} className="link" href={site.phoneHref}>
+        <a key={at} className="link" {...WHATSAPP_LINK}>
           {whole}
         </a>
       );

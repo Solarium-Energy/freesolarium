@@ -2,7 +2,7 @@
 
 import { ArrowRight, Download, PhoneCall } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { inr, site } from "../../lib/content";
+import { WHATSAPP_LINK, inr } from "../../lib/content";
 import { useLanguage } from "../../lib/language";
 import {
   BANK_LOAN_TENURE,
@@ -201,21 +201,21 @@ function DetailsStep() {
             isGu ? (
               <>
                 <b>અત્યારે ઘણી બધી વિનંતીઓ આવી છે.</b> કૃપા કરીને થોડી મિનિટો પછી ફરી પ્રયાસ કરો અથવા{" "}
-                <a href={site.phoneHref}>8003080020</a> પર કૉલ કરો.
+                <a {...WHATSAPP_LINK}>8003080020</a> પર WhatsApp કરો.
               </>
             ) : (
               <>
-                <b>Too many requests right now.</b> Please try again in a few minutes or call{" "}
-                <a href={site.phoneHref}>8003080020</a>.
+                <b>Too many requests right now.</b> Please try again in a few minutes or message us on WhatsApp at{" "}
+                <a {...WHATSAPP_LINK}>8003080020</a>.
               </>
             )
           ) : isGu ? (
             <>
-              <b>અમે તમારી વિનંતી સબમિટ કરી શક્યા નથી.</b> કૃપા કરીને <a href={site.phoneHref}>8003080020</a> પર કૉલ કરો.
+              <b>અમે તમારી વિનંતી સબમિટ કરી શક્યા નથી.</b> કૃપા કરીને <a {...WHATSAPP_LINK}>8003080020</a> પર WhatsApp કરો.
             </>
           ) : (
             <>
-              <b>We could not submit your request.</b> Please call <a href={site.phoneHref}>8003080020</a>.
+              <b>We could not submit your request.</b> Please message us on WhatsApp at <a {...WHATSAPP_LINK}>8003080020</a>.
             </>
           )}
         </Alert>
