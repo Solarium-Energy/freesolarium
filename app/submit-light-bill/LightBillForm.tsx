@@ -14,26 +14,41 @@ import ResultScreen from "../components/ui/ResultScreen";
 import { WHATSAPP_LINK, whatsappUrl } from "../lib/content";
 import { IMAGE_TYPES, checkFile, fileType } from "../lib/fileChecks";
 import { useLanguage } from "../lib/language";
-import { buildMeta, isConfirmed, newSubmissionId, postJson, rememberedVisitorPhone, type PostResult } from "../lib/leadClient";
+import {
+  buildMeta,
+  isConfirmed,
+  newSubmissionId,
+  postJson,
+  rememberedVisitorPhone,
+  rememberedVisitorPincode,
+  type PostResult,
+} from "../lib/leadClient";
+import { PINCODE_PATTERN } from "../lib/quotation";
 
 /* The light bill input of the booking form: photos or a PDF. */
 const BILL_ACCEPT = `${IMAGE_TYPES},application/pdf`;
 const BILL_DOC_TYPE = "electricity-bill";
 const REFERRAL_MAX = 40;
 
-type FieldKey = "billPhone" | "lightBill" | "billReferral";
+type FieldKey = "billPhone" | "billPincode" | "lightBill" | "billReferral";
 type FieldErrors = Partial<Record<FieldKey, string>>;
 type UploadedDoc = { doc_type: string; path: string; file_name: string };
 type SubmitError = { kind: "general" | "rate"; detail?: string };
 type Result = { billReceived: boolean; phone: string; devSkipped: boolean; testOk: boolean };
 
 /* The fields in page order, and the element that takes the focus for each. */
-const FIELD_ORDER: FieldKey[] = ["billPhone", "lightBill", "billReferral"];
-const FOCUS_IDS: Record<FieldKey, string> = { billPhone: "billPhone", lightBill: "lightBill-zone", billReferral: "billReferral" };
+const FIELD_ORDER: FieldKey[] = ["billPhone", "billPincode", "lightBill", "billReferral"];
+const FOCUS_IDS: Record<FieldKey, string> = {
+  billPhone: "billPhone",
+  billPincode: "billPincode",
+  lightBill: "lightBill-zone",
+  billReferral: "billReferral",
+};
 
 /** The control that shows the error of a contract field path. */
 function fieldOf(path: string): FieldKey | null {
   if (path === "customer.phone") return "billPhone";
+  if (path === "customer.pincode") return "billPincode";
   if (path === "referral.code" || path === "referral.phone") return "billReferral";
   if (path === "documents" || path.startsWith("documents.")) return "lightBill";
   return null;
@@ -67,11 +82,12 @@ function showFirst(errors: FieldErrors) {
   element?.focus();
 }
 
-/** The light bill page: a mobile number, the latest light bill and a referral number, sent to the CRM. */
+/** The light bill page: a mobile number, a PIN code, the latest light bill and a referral number, sent to the CRM. */
 export default function LightBillForm() {
   const { isGu } = useLanguage();
-  // A visitor who comes from the quotation has typed the mobile number there already.
+  // A visitor who comes from the quotation has typed the mobile number and the PIN code there already.
   const [phone, setPhone] = useState(rememberedVisitorPhone);
+  const [pincode, setPincode] = useState(rememberedVisitorPincode);
   const [bill, setBill] = useState<File | null>(null);
   // What the visitor typed in "Referral number". Until then the field shows the number from the link.
   const [referralTyped, setReferralTyped] = useState<string | null>(null);
@@ -97,6 +113,9 @@ export default function LightBillForm() {
   function validate() {
     const next: FieldErrors = {};
     if (cleanPhone(phone).length !== 10) next.billPhone = isGu ? "10-અંકનો મોબાઈલ નંબર દાખલ કરો" : "Enter a 10-digit number";
+    if (!PINCODE_PATTERN.test(pincode)) {
+      next.billPincode = isGu ? "તમારા PIN કોડના બધા 6 અંક દાખલ કરો" : "Enter all 6 digits of your PIN code";
+    }
     if (!bill) next.lightBill = isGu ? "તમારા લાઇટ બિલનો ફોટો અથવા PDF ઉમેરો" : "Add a photo or PDF of your light bill";
     setErrors(next);
     showFirst(next);
@@ -224,7 +243,7 @@ export default function LightBillForm() {
 
       const answer = await postJson("/api/light-bill", {
         submission_id: submissionId,
-        customer: { phone: customerPhone },
+        customer: { phone: customerPhone, pincode },
         referral: { code: referralCode, phone: referralPhone },
         documents: uploaded ? [uploaded] : [],
         meta: { ...buildMeta(), language: isGu ? "gu" : "en" },
@@ -331,6 +350,7 @@ export default function LightBillForm() {
     );
   }
 
+  const pincodeDescribedBy = ["billPincode-help", errors.billPincode ? "billPincode-error" : null].filter(Boolean).join(" ");
   const referralDescribedBy = ["billReferral-help", errors.billReferral ? "billReferral-error" : null].filter(Boolean).join(" ");
 
   return (
@@ -372,6 +392,31 @@ export default function LightBillForm() {
                     onChange={(e) => {
                       setPhone(e.target.value);
                       clearError("billPhone");
+                    }}
+                  />
+                </Field>
+
+                <Field
+                  id="billPincode"
+                  label={isGu ? "PIN કોડ" : "PIN code"}
+                  required
+                  help={isGu ? "તમારા લાઇટ બિલ પરના સરનામાનો PIN કોડ." : "The PIN code of the address on your light bill."}
+                  error={errors.billPincode}
+                >
+                  <Input
+                    id="billPincode"
+                    type="text"
+                    large
+                    inputMode="numeric"
+                    autoComplete="postal-code"
+                    maxLength={6}
+                    invalid={Boolean(errors.billPincode)}
+                    aria-describedby={pincodeDescribedBy}
+                    placeholder={isGu ? "6 અંકનો PIN કોડ" : "6 digit PIN code"}
+                    value={pincode}
+                    onChange={(e) => {
+                      setPincode(e.target.value.replace(/\D/g, "").slice(0, 6));
+                      clearError("billPincode");
                     }}
                   />
                 </Field>

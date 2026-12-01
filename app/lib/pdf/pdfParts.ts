@@ -877,3 +877,71 @@ export function KeyValueTable(doc: Doc, content: { rows: readonly { label: strin
   roundedBox(ctx, x, top, width, height, { stroke: "border" });
   doc.y = top + height;
 }
+
+/**
+ * Pictures in a grid, each in a cell with rounded corners and a thin edge. Every cell has the proportions of
+ * the first picture, so the pictures of one set fill their cells exactly; a picture of other proportions is
+ * drawn whole, centred in its cell. A picture that did not load leaves no cell, and nothing is drawn when
+ * there is no picture at all.
+ */
+export function PictureGrid(doc: Doc, content: { pictures: (LogoImage | null)[]; columns?: number; space?: number }) {
+  const { ctx, x, width } = doc;
+  const pictures = content.pictures.filter((picture): picture is LogoImage => picture !== null);
+  if (pictures.length === 0) return;
+  const columns = content.columns ?? 2;
+  const space = content.space ?? PDF_PAGE.blockGap;
+  const cellWidth = (width - space * (columns - 1)) / columns;
+  const cellHeight = cellWidth * (pictures[0].height / pictures[0].width);
+  const top = doc.y;
+  pictures.forEach((picture, index) => {
+    const cx = x + (index % columns) * (cellWidth + space);
+    const cy = top + Math.floor(index / columns) * (cellHeight + space);
+    const scale = Math.min(cellWidth / picture.width, cellHeight / picture.height);
+    const w = picture.width * scale;
+    const h = picture.height * scale;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(cx, cy, cellWidth, cellHeight, PDF_CORNERS["corner-xs"]);
+    ctx.clip();
+    ctx.fillStyle = PDF_COLORS.muted;
+    ctx.fillRect(cx, cy, cellWidth, cellHeight);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(picture.image, cx + (cellWidth - w) / 2, cy + (cellHeight - h) / 2, w, h);
+    ctx.restore();
+    roundedBox(ctx, cx, cy, cellWidth, cellHeight, { stroke: "border" });
+  });
+  const rows = Math.ceil(pictures.length / columns);
+  doc.y = top + rows * cellHeight + (rows - 1) * space;
+}
+
+/**
+ * A line that leads to a QR: its words on the left, wrapped in a narrow column, a rule in the `sun` colour
+ * from the end of the last line to the QR, and the QR on the right, on a white square with a white margin.
+ * The QR keeps its own proportions. Nothing is drawn without the QR.
+ */
+export function ScanLine(doc: Doc, content: { text: string; qr: LogoImage | null; qrSize?: number; textWidth?: number }) {
+  if (!content.qr) return;
+  const { ctx, x, width } = doc;
+  const top = doc.y;
+  const qrSize = content.qrSize ?? 104;
+  const margin = 6;
+  const square = qrSize + 2 * margin;
+  const sx = x + width - square;
+  roundedBox(ctx, sx, top, square, square, { fill: "card", stroke: "border" });
+  const scale = Math.min(qrSize / content.qr.width, qrSize / content.qr.height);
+  const w = content.qr.width * scale;
+  const h = content.qr.height * scale;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(content.qr.image, sx + margin + (qrSize - w) / 2, top + margin + (qrSize - h) / 2, w, h);
+
+  const lineHeight = 15;
+  const lines = wrapText(ctx, content.text, "heading", content.textWidth ?? 240);
+  const firstBaseline = top + square / 2 - ((lines.length - 1) * lineHeight) / 2 + 4;
+  lines.forEach((line, n) => drawText(ctx, line, x, firstBaseline + n * lineHeight, "heading", "foreground"));
+  const lastBaseline = firstBaseline + (lines.length - 1) * lineHeight;
+  const ruleStart = x + measure(ctx, lines[lines.length - 1] ?? "", "heading") + 10;
+  if (sx - 10 > ruleStart) hline(ctx, ruleStart, sx - 10, lastBaseline - 3.5, "sun", 2);
+  doc.y = top + square;
+}

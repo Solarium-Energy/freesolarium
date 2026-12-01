@@ -35,8 +35,10 @@ app/
     content.ts                All copy, contact details, FAQs
     language.tsx              English and Gujarati switch (Gujarati only with NEXT_PUBLIC_GUJARATI_ENABLED=true)
     quotation.ts              Quotation prices, options and calculation
-    quotationPdf.ts           Quotation PDF, browser side (fonts, logo, QR, a canvas per page, PDF)
+    quotationPdf.ts           Quotation PDF, browser side (fonts, logo, QR, structure pictures, a canvas per page, PDF)
     payment.ts                Solarium's payment QR and bank details, shown on the quotation PDF
+    quotationBom.ts           The table of the PDF's page 2: what the 2.18 kW system includes, by floor
+    structurePictures.ts      The structure pictures and QR of the PDF's page 2, by structure height
     pdf/
       pdfTheme.ts             PDF colours, type and sizes, copied from the tokens
       pdfParts.ts             Document parts of the PDF
@@ -69,11 +71,12 @@ app/
   terms/page.tsx              Terms of service (/terms)
   api/quote/route.ts          Quotation endpoint (sends the quotation to the Solarium CRM)
   api/order/route.ts          Order endpoint (sends the booking form to the Solarium CRM)
-  api/light-bill/route.ts     Light bill endpoint (sends the phone, the bill and the referral number to the Solarium CRM)
+  api/light-bill/route.ts     Light bill endpoint (sends the phone, the PIN code, the bill and the referral number to the Solarium CRM)
   api/order/upload-links/     One-time upload links for the booking form's documents
   api/_lib/                   Request checks and the CRM call, shared by the endpoints
 public/
-  images/                     Hero / product imagery, the payment QR, the link preview picture (share-card.jpg)
+  images/                     Hero / product imagery, the payment QR, the link preview picture (share-card.jpg),
+                              the structure pictures of the quotation PDF (structure/)
   clients/                    Client marks for the logo wall
 scripts/
   solarium_check.mjs          Design rule checker (npm run check:design)

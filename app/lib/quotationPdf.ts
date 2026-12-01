@@ -1,5 +1,6 @@
-/* The quotation PDF, browser side: wait for the fonts, load the logo and the payment QR, draw each page of
-   the quotation on its own canvas, and wrap the pictures into an A4 PDF, one page each. The drawing itself is
+/* The quotation PDF, browser side: wait for the fonts, load the logo, the payment QR and the pictures of the
+   chosen structure height, draw each page of the quotation on its own canvas, and wrap the pictures into an
+   A4 PDF, one page each. The drawing itself is
    in pdf/quotation218.ts, built from the parts in pdf/pdfParts.ts with the values of pdf/pdfTheme.ts. */
 
 import { PAYMENT_QR_IMAGE } from "./payment";
@@ -7,6 +8,7 @@ import { QUOTATION_218_PAGES } from "./pdf/quotation218";
 import type { LogoImage } from "./pdf/pdfParts";
 import { PDF_FONTS, PDF_PAGE, PDF_SAMPLE_TEXT, PDF_TYPE } from "./pdf/pdfTheme";
 import type { PaymentMode, QuotationFormData } from "./quotation";
+import { structurePicturesFor } from "./structurePictures";
 
 /* The page already loads both families. The PDF waits until every face it draws with is ready, with the
    characters outside plain ASCII, so the canvas does not draw them in another face. A slow network holds
@@ -119,7 +121,14 @@ export async function generateQuotationPdfBlob(
   quoteDate: string
 ): Promise<Blob> {
   await loadPdfFonts();
-  const [logo, qr] = await Promise.all([loadPicture("/images/solarium-logo.png"), loadPicture(PAYMENT_QR_IMAGE)]);
+  const pictures = structurePicturesFor(data.structureHeight);
+  const [logo, qr, structureQr, ...views] = await Promise.all([
+    loadPicture("/images/solarium-logo.png"),
+    loadPicture(PAYMENT_QR_IMAGE),
+    pictures ? loadPicture(pictures.qr) : null,
+    ...(pictures ? pictures.views.map(loadPicture) : []),
+  ]);
+  const structure = pictures ? { views, qr: structureQr } : null;
 
   const pages = QUOTATION_218_PAGES.map((drawPage) => {
     const canvas = document.createElement("canvas");
@@ -127,7 +136,7 @@ export async function generateQuotationPdfBlob(
     canvas.height = Math.round(PDF_PAGE.height * PDF_PAGE.scale);
     const ctx = canvas.getContext("2d")!;
     ctx.scale(PDF_PAGE.scale, PDF_PAGE.scale);
-    drawPage(ctx, { data, paymentMode, quoteNo, quoteDate, logo, qr });
+    drawPage(ctx, { data, paymentMode, quoteNo, quoteDate, logo, qr, structure });
     return { dataUrl: canvas.toDataURL("image/jpeg", 0.95), width: canvas.width, height: canvas.height };
   });
   return jpegPagesToPdfBlob(pages);

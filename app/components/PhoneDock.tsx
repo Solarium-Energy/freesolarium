@@ -15,8 +15,8 @@ export default function PhoneDock() {
         <small>{isGu ? "અસરકારક ખર્ચ · 2.18 kW" : "Effective cost · 2.18 kW"}</small>
         <b>{inr(EFFECTIVE_COST)}*</b>
       </div>
-      <Button variant="primary" href="/#quotation">
-        {isGu ? "તમારું ક્વોટેશન મેળવો" : "Get your quotation"}
+      <Button variant="primary" href="/submit-light-bill">
+        {isGu ? "સબસિડી માટે અરજી કરો" : "Apply for subsidy"}
         <ArrowRight className="ico" aria-hidden="true" />
       </Button>
     </div>

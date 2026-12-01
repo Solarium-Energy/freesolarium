@@ -4,9 +4,10 @@
    This file only draws on the contexts it is given, so it also runs outside a browser. A different
    quotation (other options, other payment modes, another scheme) is a new file like this one, built from
    the same parts in pdfParts.ts. All figures come from app/lib/quotation.ts, the payment details from
-   app/lib/payment.ts. */
+   app/lib/payment.ts, the table of page 2 from app/lib/quotationBom.ts. */
 
 import { COMPANY_BANK_DETAILS } from "../payment";
+import { bomRows218 } from "../quotationBom";
 import { QUOTATION_TERMS_TABLE, quotationTermsClauses } from "./quotationTerms";
 import {
   BANK_LOAN_TENURE,
@@ -32,6 +33,8 @@ import {
   OptionBox,
   PageHeader,
   PaymentDetails,
+  PictureGrid,
+  ScanLine,
   SideBySide,
   StatBand,
   TermsBlock,
@@ -54,15 +57,12 @@ export type Quotation218Input = {
   logo: LogoImage | null;
   /** Solarium's payment QR, or null when it could not be loaded. */
   qr: LogoImage | null;
+  /** The pictures of the chosen structure height: its views in reading order and the QR of its 3D video.
+      Null when the height has no pictures; a view or the QR is null when it could not be loaded. */
+  structure: { views: (LogoImage | null)[]; qr: LogoImage | null } | null;
 };
 
 const rupees = (amount: number) => `₹${fmtNum(amount)}`;
-
-/** The value of the structure's row in the table of page 2: the height chosen, or "As per site". */
-function structureQty(height: string) {
-  const metres = /^(\d+(?:\.\d+)?) m$/.exec(height);
-  return metres ? `Height of ${metres[1]} mtr.` : "As per site";
-}
 
 /** Page 1: the quotation. */
 function drawPage1(ctx: CanvasRenderingContext2D, input: Quotation218Input) {
@@ -245,9 +245,10 @@ function drawPage1(ctx: CanvasRenderingContext2D, input: Quotation218Input) {
   return doc.y;
 }
 
-/** Page 2: what the customer gets. */
+/** Page 2: what the customer gets, the documents required, and the pictures of the structure at the chosen
+    height with the QR of its 3D video. */
 function drawPage2(ctx: CanvasRenderingContext2D, input: Quotation218Input) {
-  const { data, quoteNo, logo } = input;
+  const { data, quoteNo, logo, structure } = input;
   const doc = newDoc(ctx);
 
   PageHeader(doc, {
@@ -266,26 +267,7 @@ function drawPage2(ctx: CanvasRenderingContext2D, input: Quotation218Input) {
       { label: "Brand", weight: 150 },
       { label: "Warranty", weight: 84 },
     ],
-    rows: [
-      ["Smart Solar PV Modules", "Bifacial P Type - 545 WP", "4", "STT", "30 Years"],
-      ["Solar Inverter", "1 Phase - 2.3KW", "1", "STT", "10 Years"],
-      ["ACDB/DCDB", "As per MNRE Guidelines", "1", "Eaton / HPL / CNS / L&T", "5 Years"],
-      [
-        "Solar Structure",
-        "As per MNRE standards (Hot Dip GI with premium hardware)",
-        structureQty(data.structureHeight),
-        "Solarium Trusted Technology",
-        "",
-      ],
-      ["MC4 Connector", "As per MNRE Guidelines", "2 Set", "DhaSh PV", ""],
-      ["Earthing Rod/Bag/Lightning Arrestor", "Copper Coated 14 mm (01 mtr)", "1 Set", "iTorrent", ""],
-      ["PVC Pipe and Fittings", "25 mm", "50 mtr", "Solarium Trusted Technology", ""],
-      ["Red & Black DC Cables", "CU 1 Core 4 SQ MM", "20 mtr", "Polycab/Johnson", ""],
-      ["AC Cable", "CU 2 Core 4 SQ MM", "10 mtr.", "Polycab/Johnson", ""],
-      ["Earthing Cable", "CU 1 Core 2.5 SQ MM", "25 mtr.", "Polycab/Johnson", ""],
-      ["LA Earthing Cable", "Al 1 Core 16 SQ MM", "12 mtr.", "Genome/Johnson", ""],
-      ["Ladder + Walkway", "As per MNRE Guidelines", "Not Included", "Solarium Trusted Technology", ""],
-    ],
+    rows: bomRows218(data.floor, data.structureHeight),
   });
   gap(doc, 16);
 
@@ -296,6 +278,16 @@ function drawPage2(ctx: CanvasRenderingContext2D, input: Quotation218Input) {
       ticked: false,
     })),
   });
+
+  // Without the pictures the page ends at the documents, as it did before them.
+  if (structure?.views.some(Boolean)) {
+    gap(doc, 16);
+    PictureGrid(doc, { pictures: structure.views });
+  }
+  if (structure?.qr) {
+    gap(doc, 16);
+    ScanLine(doc, { text: "Please scan the QR code for the 3D design of the rooftop solar plant.", qr: structure.qr });
+  }
 
   finishPage(doc);
   return doc.y;

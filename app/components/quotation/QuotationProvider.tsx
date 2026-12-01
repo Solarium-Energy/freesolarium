@@ -1,7 +1,15 @@
 "use client";
 
 import { createContext, useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
-import { buildMeta, isConfirmed, newSubmissionId, postJson, rememberVisitorPhone, type PostResult } from "../../lib/leadClient";
+import {
+  buildMeta,
+  isConfirmed,
+  newSubmissionId,
+  postJson,
+  rememberVisitorPhone,
+  rememberVisitorPincode,
+  type PostResult,
+} from "../../lib/leadClient";
 import {
   DISCOM_OPTIONS,
   FLOOR_OPTIONS,
@@ -225,9 +233,10 @@ function useQuotationState() {
   }
 
   /** "Book my system" on the quotation step leaves for the light bill page: the last numbers are sent first,
-      and the mobile number goes along, so the visitor does not type it twice. */
+      and the mobile number and the PIN code go along, so the visitor does not type them twice. */
   function leaveForBooking() {
     rememberVisitorPhone(mobile);
+    rememberVisitorPincode(pincode);
     void sendQuote({ keepalive: true });
   }
 

@@ -1,11 +1,11 @@
 import { callCrm } from "../_lib/crm";
-import { asObject, hasKeys, oneOf, phone, readMeta, readSubmissionId, text, type Errors, type Out } from "../_lib/fields";
+import { asObject, hasKeys, oneOf, phone, pincode, readMeta, readSubmissionId, text, type Errors, type Out } from "../_lib/fields";
 import { invalidResponse, readLeadRequest, submitResponse } from "../_lib/request";
 
 const MAX_DOCUMENTS = 3;
 
 /**
- * The light bill page: a mobile number, the light bill that was already uploaded
+ * The light bill page: a mobile number, a PIN code, the light bill that was already uploaded
  * to the CRM's storage, and a referral number. Nothing is kept on this server.
  */
 export async function POST(request: Request) {
@@ -16,10 +16,13 @@ export async function POST(request: Request) {
   const errors: Errors = {};
   const submissionId = readSubmissionId(body, errors);
 
-  // The page asks for no name: the phone is the only customer detail.
+  // The page asks for no name: the phone and the PIN code are the customer's details. The page does not send
+  // without a PIN code. Here one that is missing is let through, so a page that was opened before the field
+  // came still sends its lead, and one that is not a PIN code is refused.
   const customerIn = asObject(body.customer);
   const customer: Out = {};
   phone(customerIn, "phone", customer, errors, "customer.phone", true);
+  pincode(customerIn, "pincode", customer, errors, "customer.pincode", false);
 
   const referralIn = asObject(body.referral);
   const referral: Out = {};

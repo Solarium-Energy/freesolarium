@@ -23,7 +23,7 @@ export type LegalDocument = {
 
 export const PRIVACY_POLICY: LegalDocument = {
   "title": "Privacy policy",
-  "updated": "Last updated: 28 November 2026",
+  "updated": "Last updated: 1 December 2026",
   "intro": [
     {
       "type": "paragraph",
@@ -90,6 +90,7 @@ export const PRIVACY_POLICY: LegalDocument = {
           "type": "list",
           "items": [
             "your mobile number",
+            "your PIN code",
             "your latest electricity bill",
             "the referral number of the partner who sent you, if any"
           ]

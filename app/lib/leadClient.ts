@@ -56,8 +56,10 @@ export function rememberCampaign() {
   landingTags = campaignTags(window.location.search);
 }
 
-/* The mobile number a visitor typed for the quotation, for the light bill page they go on to. In memory only. */
+/* The mobile number and the PIN code a visitor typed for the quotation, for the light bill page they go on
+   to. In memory only. */
 let visitorPhone = "";
+let visitorPincode = "";
 
 export function rememberVisitorPhone(phone: string) {
   visitorPhone = phone;
@@ -66,6 +68,15 @@ export function rememberVisitorPhone(phone: string) {
 /** The mobile number typed earlier in this visit, or "". */
 export function rememberedVisitorPhone() {
   return visitorPhone;
+}
+
+export function rememberVisitorPincode(pincode: string) {
+  visitorPincode = pincode;
+}
+
+/** The PIN code typed earlier in this visit, or "". */
+export function rememberedVisitorPincode() {
+  return visitorPincode;
 }
 
 /** Where the visitor came from. Empty values are left out. */
