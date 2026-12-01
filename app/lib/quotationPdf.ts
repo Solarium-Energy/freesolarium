@@ -1,6 +1,7 @@
 /* The quotation PDF, browser side: wait for the fonts, load the logo, the payment QR and the pictures of the
    chosen structure height, draw each page of the quotation on its own canvas, and wrap the pictures into an
-   A4 PDF, one page each. The drawing itself is
+   A4 PDF, one page each. A page is a picture, so its words cannot be tapped: the areas a page marks as links
+   are laid over the picture as link annotations. The drawing itself is
    in pdf/quotation218.ts, built from the parts in pdf/pdfParts.ts with the values of pdf/pdfTheme.ts. */
 
 import { PAYMENT_QR_IMAGE } from "./payment";
@@ -38,9 +39,19 @@ function loadPicture(src: string): Promise<LogoImage | null> {
   });
 }
 
-export type JpegPage = { dataUrl: string; width: number; height: number };
+/** An area of a page's picture that opens an address, in the pixels of that picture, from its top left. */
+export type JpegPageLink = { x: number; y: number; width: number; height: number; url: string };
 
-/** Wraps JPEG pictures into an A4 PDF (PDF 1.4), one page each, without a library. */
+export type JpegPage = { dataUrl: string; width: number; height: number; links?: JpegPageLink[] };
+
+/* A link of the PDF opens a web address and nothing else: https, in plain printable characters. In the file
+   the address stands between brackets, so a bracket or a backslash inside it gets a backslash in front. */
+const LINK_ADDRESS = /^https:\/\/[\x21-\x7e]+$/;
+const pdfText = (value: string) => value.replace(/[\\()]/g, (character) => `\\${character}`);
+const pdfNumber = (value: number) => String(Math.round(value * 100) / 100);
+
+/** Wraps JPEG pictures into an A4 PDF (PDF 1.4), one page each, without a library. A page's links become
+    link annotations over its picture. */
 export function jpegPagesToPdfBlob(pages: JpegPage[]): Blob {
   const pageW = 595.28; // A4 width in pt
   const pageH = 841.89; // A4 height in pt
@@ -60,8 +71,12 @@ export function jpegPagesToPdfBlob(pages: JpegPage[]): Blob {
     offset += b.length;
   };
   // Objects 1 and 2 are the catalog and the page tree. Page n (from 0) has its page, picture and content as
-  // objects 3 + 3n, 4 + 3n and 5 + 3n.
+  // objects 3 + 3n, 4 + 3n and 5 + 3n. The links of all pages follow as one object each, in page order.
   const pageObject = (n: number) => 3 + 3 * n;
+  let nextObject = pageObject(pages.length);
+  const pageLinks = pages.map((page) =>
+    (page.links ?? []).filter((link) => LINK_ADDRESS.test(link.url)).map((link) => ({ ...link, object: nextObject++ }))
+  );
 
   pushStr("%PDF-1.4\n%\xFF\xFF\xFF\xFF\n");
 
@@ -81,9 +96,10 @@ export function jpegPagesToPdfBlob(pages: JpegPage[]): Blob {
     }
     const p = pageObject(n);
 
+    const annots = pageLinks[n].length > 0 ? ` /Annots [${pageLinks[n].map((link) => `${link.object} 0 R`).join(" ")}]` : "";
     offsets.push(offset);
     pushStr(
-      `${p} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im${n} ${p + 1} 0 R >> >> /Contents ${p + 2} 0 R >>\nendobj\n`
+      `${p} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im${n} ${p + 1} 0 R >> >> /Contents ${p + 2} 0 R${annots} >>\nendobj\n`
     );
 
     offsets.push(offset);
@@ -96,6 +112,20 @@ export function jpegPagesToPdfBlob(pages: JpegPage[]): Blob {
     const contentStream = `q\n${pageW} 0 0 ${pageH} 0 0 cm\n/Im${n} Do\nQ\n`;
     offsets.push(offset);
     pushStr(`${p + 2} 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
+  });
+
+  // A link's area, from the pixels of its page's picture to the points of the page. The picture fills the
+  // page, and a PDF counts upwards from the bottom left.
+  pages.forEach((page, n) => {
+    const sx = pageW / page.width;
+    const sy = pageH / page.height;
+    for (const link of pageLinks[n]) {
+      const rect = [link.x * sx, pageH - (link.y + link.height) * sy, (link.x + link.width) * sx, pageH - link.y * sy];
+      offsets.push(offset);
+      pushStr(
+        `${link.object} 0 obj\n<< /Type /Annot /Subtype /Link /Rect [${rect.map(pdfNumber).join(" ")}] /Border [0 0 0] /A << /Type /Action /S /URI /URI (${pdfText(link.url)}) >> >>\nendobj\n`
+      );
+    }
   });
 
   const xrefStart = offset;
@@ -128,7 +158,7 @@ export async function generateQuotationPdfBlob(
     pictures ? loadPicture(pictures.qr) : null,
     ...(pictures ? pictures.views.map(loadPicture) : []),
   ]);
-  const structure = pictures ? { views, qr: structureQr } : null;
+  const structure = pictures ? { views, qr: structureQr, video: pictures.video } : null;
 
   const pages = QUOTATION_218_PAGES.map((drawPage) => {
     const canvas = document.createElement("canvas");
@@ -136,8 +166,16 @@ export async function generateQuotationPdfBlob(
     canvas.height = Math.round(PDF_PAGE.height * PDF_PAGE.scale);
     const ctx = canvas.getContext("2d")!;
     ctx.scale(PDF_PAGE.scale, PDF_PAGE.scale);
-    drawPage(ctx, { data, paymentMode, quoteNo, quoteDate, logo, qr, structure });
-    return { dataUrl: canvas.toDataURL("image/jpeg", 0.95), width: canvas.width, height: canvas.height };
+    const { links } = drawPage(ctx, { data, paymentMode, quoteNo, quoteDate, logo, qr, structure });
+    // The page is drawn in its own units and stored as a picture that is PDF_PAGE.scale times as large.
+    const scaled = links.map((link) => ({
+      x: link.x * PDF_PAGE.scale,
+      y: link.y * PDF_PAGE.scale,
+      width: link.width * PDF_PAGE.scale,
+      height: link.height * PDF_PAGE.scale,
+      url: link.url,
+    }));
+    return { dataUrl: canvas.toDataURL("image/jpeg", 0.95), width: canvas.width, height: canvas.height, links: scaled };
   });
   return jpegPagesToPdfBlob(pages);
 }

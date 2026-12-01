@@ -3,7 +3,7 @@
 The quotation a customer downloads from the quotation sheet. It is three A4 pages in English, in the Solarium design system, First Light (version 2). It is generated: nothing on it is filled in by hand and it needs no signature.
 
 - Page 1, the quotation: the header, the customer's fields (name, mobile, PIN code, category, DISCOM, the quote number when the CRM gave one, the date and "Valid for 15 days"), the three option tables, the price in three blocks (what you pay, what comes back to your bank account, the effective cost), the terms of the chosen payment mode, the payment details (Solarium's payment QR and its bank account), and a line at the foot.
-- Page 2, what you get: a small header, the table of what the system includes, the documents required, four pictures of the mounting structure at the chosen height, and a line with the QR that opens the 3D video of that structure. The quantities of the cables in the table follow the chosen floor, and the structure's row the chosen height.
+- Page 2, what you get: a small header, the table of what the system includes, the documents required, four pictures of the mounting structure at the chosen height, and a line with the QR that opens the 3D video of that structure. That line is also a link to the video, for a customer who reads the PDF on a phone. The quantities of the cables in the table follow the chosen floor, and the structure's row the chosen height.
 - Page 3, terms and conditions: a small header with the title "Terms and conditions", Solarium's eleven clauses, numbered, each with its name in bold, the table of the regional office and the GSTIN, and the band of four figures that closes the document.
 
 ## How it is made
@@ -13,6 +13,7 @@ Everything happens in the browser, without a PDF library:
 1. `app/lib/quotationPdf.ts` waits for the fonts (4 seconds at most) and loads the logo, the payment QR, and the four pictures and the QR of the chosen structure height.
 2. For each page it makes a canvas of 794 by 1123 units (A4 at 96 units per inch), drawn at 2.25 times that size.
 3. Each page is drawn on its canvas from parts, saved as a JPEG, and the pictures are wrapped into one PDF, a page each.
+4. A page is a picture, so nothing on it can be tapped by itself. A part can mark an area of its page as a link (`doc.links`), `finishPage` hands the page's links over, and `jpegPagesToPdfBlob` lays each one over the picture as a link annotation. Only an `https` address in plain characters becomes a link.
 
 The entry point is `generateQuotationPdfBlob(data, paymentMode, quoteNo, quoteDate)`. `quoteNo` is the number the CRM issued, or null: then it is left out. The website never makes one.
 
@@ -24,7 +25,7 @@ The entry point is `generateQuotationPdfBlob(data, paymentMode, quoteNo, quoteDa
 | `app/lib/pdf/quotationTerms.ts` | Solarium's terms and conditions for page 3, word for word, and the table under them. Two spots are filled in for each quotation: the meter charge of its DISCOM in clause 2 ("Rs. 0" or "Rs. 5,409") and the days the offer is valid in clause 4, the same constant as "Valid for 15 days" on page 1. No clause is typed anywhere else |
 | `app/lib/payment.ts` | Solarium's payment QR (`public/images/payment-qr.png`) and its bank details. They are kept there only |
 | `app/lib/quotationBom.ts` | The table of page 2: Solarium's bill of materials for the 2.18 kW system. A quantity is one value for every floor, or four values by floor (G+1 to G+4). The structure's row is filled in from the chosen height. No row is typed anywhere else |
-| `app/lib/structurePictures.ts` | For each structure height, its four views and the QR of its 3D video (`public/images/structure`). The views stand in the same places for every height: overall dimensions, height detail, named parts, panels. A height added to the quotation without its pictures does not compile |
+| `app/lib/structurePictures.ts` | For each structure height, its four views, the QR of its 3D video (`public/images/structure`) and `video`, the address that QR holds, which the PDF puts as a link on the QR's line. The views stand in the same places for every height: overall dimensions, height detail, named parts, panels. A height added to the quotation without its pictures does not compile |
 | `app/lib/quotationPdf.ts` | The browser side: fonts, logo, payment QR and structure pictures, a canvas per page, JPEG, PDF |
 | `scripts/check_pdf_theme.mjs` | Compares the theme's colours with `app/styles/tokens_v2.css` |
 
@@ -56,7 +57,7 @@ A part draws at the current position of the document and moves it on by its own 
 | `TermsClauses` | Numbered clauses, each a name in bold followed by its text, wrapped under a hanging number |
 | `KeyValueTable` | Rows of a label and a value in a box, with a line between the two columns |
 | `PictureGrid` | Pictures in a grid of two columns, each in a cell with rounded corners and a thin edge. The cells take the proportions of the first picture. A picture that did not load leaves no cell |
-| `ScanLine` | Words on the left, a rule in the `sun` colour from their end to a QR on the right, on a white square. Nothing is drawn without the QR |
+| `ScanLine` | Words on the left, a rule in the `sun` colour from their end to a QR on the right, on a white square. With `href` the whole line is a link to that address. Nothing is drawn without the QR |
 
 The parts of the earlier one-page form (`PriceBlock`, `PaymentColumns`, `SignatureLines`) stay in the kit for documents that are filled in by hand.
 
@@ -114,6 +115,7 @@ Every colour is the light value of a token.
 - Margins of 32 on both sides, 12 between blocks, at least 28 free under the stat band and the foot line.
 - The payment QR is drawn at 120 units on a white square with a white margin, in its own proportions. It must still scan from the stored page.
 - The QR of the structure's 3D video is drawn at 104 units, in the same way, and must still scan from the stored page. Each height has its own QR: a new QR from Solarium replaces the file of that height in `public/images/structure`.
+- The line of that QR is a link to the same video. The address in `app/lib/structurePictures.ts` must be what the QR holds: a new QR from Solarium brings a new address, and both change together.
 - The pictures of page 2 belong to the chosen height. When they cannot be loaded, the page ends at the documents required, and the PDF is still made.
 - The logo is used unchanged, with clear space around it.
 

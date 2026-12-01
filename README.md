@@ -38,7 +38,7 @@ app/
     quotationPdf.ts           Quotation PDF, browser side (fonts, logo, QR, structure pictures, a canvas per page, PDF)
     payment.ts                Solarium's payment QR and bank details, shown on the quotation PDF
     quotationBom.ts           The table of the PDF's page 2: what the 2.18 kW system includes, by floor
-    structurePictures.ts      The structure pictures and QR of the PDF's page 2, by structure height
+    structurePictures.ts      The structure pictures, QR and video link of the PDF's page 2, by structure height
     pdf/
       pdfTheme.ts             PDF colours, type and sizes, copied from the tokens
       pdfParts.ts             Document parts of the PDF

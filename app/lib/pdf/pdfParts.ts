@@ -9,6 +9,9 @@ import { PDF_COLORS, PDF_CORNERS, PDF_FONTS, PDF_PAGE, PDF_TYPE, type PdfColor, 
 type Ctx = CanvasRenderingContext2D;
 
 /** The document being drawn: the context, the left edge and width of the area, the current position. */
+/** An area of the page that opens an address when it is tapped or clicked, in the units of the page. */
+export type PageLink = { x: number; y: number; width: number; height: number; url: string };
+
 export type Doc = {
   ctx: Ctx;
   x: number;
@@ -16,6 +19,8 @@ export type Doc = {
   y: number;
   /** The lowest position a part may reach. */
   bottom: number;
+  /** The links of the page. A part adds one for an area it drew; the PDF file gets them from finishPage. */
+  links: PageLink[];
 };
 
 /** An image and its own size in pixels. */
@@ -35,6 +40,7 @@ export function newDoc(ctx: Ctx): Doc {
     width: PDF_PAGE.width - 2 * PDF_PAGE.marginX,
     y: PDF_PAGE.marginTop,
     bottom: PDF_PAGE.height - PDF_PAGE.marginBottom,
+    links: [],
   };
 }
 
@@ -47,15 +53,16 @@ export function gap(doc: Doc, space: number = PDF_PAGE.blockGap) {
  * Checks that the last part ended above the bottom margin. In development an overflow throws, so it is
  * seen at once. In production the page is drawn anyway, so the download never breaks.
  */
-export function finishPage(doc: Doc) {
+export function finishPage(doc: Doc): { end: number; links: PageLink[] } {
   if (doc.y > doc.bottom && process.env.NODE_ENV !== "production") {
     throw new Error(`The document runs ${Math.ceil(doc.y - doc.bottom)} units past the bottom margin.`);
   }
+  return { end: doc.y, links: doc.links };
 }
 
-/** The same document area, narrowed to a part of its width. */
+/** The same document area, narrowed to a part of its width. Its links are the page's own. */
 function area(doc: Doc, x: number, width: number): Doc {
-  return { ctx: doc.ctx, x, width, y: doc.y, bottom: doc.bottom };
+  return { ctx: doc.ctx, x, width, y: doc.y, bottom: doc.bottom, links: doc.links };
 }
 
 export function setType(ctx: Ctx, style: PdfTypeName) {
@@ -918,9 +925,13 @@ export function PictureGrid(doc: Doc, content: { pictures: (LogoImage | null)[];
 /**
  * A line that leads to a QR: its words on the left, wrapped in a narrow column, a rule in the `sun` colour
  * from the end of the last line to the QR, and the QR on the right, on a white square with a white margin.
- * The QR keeps its own proportions. Nothing is drawn without the QR.
+ * The QR keeps its own proportions. Nothing is drawn without the QR. With `href`, the whole line, from its
+ * words to the QR, is a link to that address: a reader on a phone cannot scan a QR on the same screen.
  */
-export function ScanLine(doc: Doc, content: { text: string; qr: LogoImage | null; qrSize?: number; textWidth?: number }) {
+export function ScanLine(
+  doc: Doc,
+  content: { text: string; qr: LogoImage | null; href?: string; qrSize?: number; textWidth?: number }
+) {
   if (!content.qr) return;
   const { ctx, x, width } = doc;
   const top = doc.y;
@@ -943,5 +954,6 @@ export function ScanLine(doc: Doc, content: { text: string; qr: LogoImage | null
   const lastBaseline = firstBaseline + (lines.length - 1) * lineHeight;
   const ruleStart = x + measure(ctx, lines[lines.length - 1] ?? "", "heading") + 10;
   if (sx - 10 > ruleStart) hline(ctx, ruleStart, sx - 10, lastBaseline - 3.5, "sun", 2);
+  if (content.href) doc.links.push({ x, y: top, width, height: square, url: content.href });
   doc.y = top + square;
 }

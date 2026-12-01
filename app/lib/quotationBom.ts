@@ -1,5 +1,6 @@
-/* What the 2.18 kW system includes: Solarium's bill of materials, as it gave it on 1 Dec 2026. The quotation
-   PDF prints it on page 2. It is kept here and typed nowhere else.
+/* What the 2.18 kW system includes: Solarium's bill of materials, as it gave it on 1 Dec 2026, with the size
+   of the AC cable as Solarium corrected it the same day (2.5 SQ MM). The quotation PDF prints it on page 2.
+   It is kept here and typed nowhere else.
 
    A quantity is one value for every floor, or four values in the order of FLOOR_SHEET_OPTIONS (G+1, G+2,
    G+3, G+4): the cable runs grow with the floor. The quantity of the structure is its height, which is
@@ -39,7 +40,7 @@ export const BOM_218: readonly BomRow[] = [
     brand: "Polycab/Johnson",
     warranty: "",
   },
-  { description: "AC Cable", specification: "CU 2 Core 4 SQ MM", qty: ["10 Mtr", "20 Mtr", "25 Mtr", "30 Mtr"], brand: "Polycab/Johnson", warranty: "" },
+  { description: "AC Cable", specification: "CU 2 Core 2.5 SQ MM", qty: ["10 Mtr", "20 Mtr", "25 Mtr", "30 Mtr"], brand: "Polycab/Johnson", warranty: "" },
   {
     description: "Earthing Cable",
     specification: "CU 1 Core 2.5 SQ MM",

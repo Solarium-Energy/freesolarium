@@ -57,9 +57,10 @@ export type Quotation218Input = {
   logo: LogoImage | null;
   /** Solarium's payment QR, or null when it could not be loaded. */
   qr: LogoImage | null;
-  /** The pictures of the chosen structure height: its views in reading order and the QR of its 3D video.
-      Null when the height has no pictures; a view or the QR is null when it could not be loaded. */
-  structure: { views: (LogoImage | null)[]; qr: LogoImage | null } | null;
+  /** The pictures of the chosen structure height: its views in reading order, the QR of its 3D video and
+      the address that QR holds. Null when the height has no pictures; a view or the QR is null when it
+      could not be loaded. */
+  structure: { views: (LogoImage | null)[]; qr: LogoImage | null; video: string } | null;
 };
 
 const rupees = (amount: number) => `₹${fmtNum(amount)}`;
@@ -241,8 +242,7 @@ function drawPage1(ctx: CanvasRenderingContext2D, input: Quotation218Input) {
   });
 
   FootLine(doc, "This is a digitally generated quotation. It needs no signature.");
-  finishPage(doc);
-  return doc.y;
+  return finishPage(doc);
 }
 
 /** Page 2: what the customer gets, the documents required, and the pictures of the structure at the chosen
@@ -286,11 +286,14 @@ function drawPage2(ctx: CanvasRenderingContext2D, input: Quotation218Input) {
   }
   if (structure?.qr) {
     gap(doc, 16);
-    ScanLine(doc, { text: "Please scan the QR code for the 3D design of the rooftop solar plant.", qr: structure.qr });
+    ScanLine(doc, {
+      text: "Please scan or tap the QR code for the 3D design of the rooftop solar plant.",
+      qr: structure.qr,
+      href: structure.video,
+    });
   }
 
-  finishPage(doc);
-  return doc.y;
+  return finishPage(doc);
 }
 
 /** Page 3: Solarium's terms and conditions, word for word, with the meter charge and the validity of this
@@ -325,8 +328,7 @@ function drawPage3(ctx: CanvasRenderingContext2D, input: Quotation218Input) {
     ],
   });
 
-  finishPage(doc);
-  return doc.y;
+  return finishPage(doc);
 }
 
 /** The pages of the quotation, in order. Each draws on a context already scaled to the page's own units and
