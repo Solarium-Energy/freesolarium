@@ -8,10 +8,10 @@ import { PDF_COLORS, PDF_CORNERS, PDF_FONTS, PDF_PAGE, PDF_TYPE, type PdfColor, 
 
 type Ctx = CanvasRenderingContext2D;
 
-/** The document being drawn: the context, the left edge and width of the area, the current position. */
 /** An area of the page that opens an address when it is tapped or clicked, in the units of the page. */
 export type PageLink = { x: number; y: number; width: number; height: number; url: string };
 
+/** The document being drawn: the context, the left edge and width of the area, the current position. */
 export type Doc = {
   ctx: Ctx;
   x: number;
