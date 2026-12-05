@@ -1,9 +1,10 @@
 /* The privacy policy and the terms of service, as data. Legal text: it is used word for word.
    A change to the wording comes from Solarium and is made here, in both the text and the "Last updated" date.
 
-   The privacy policy says this website uses no analytics, no advertising cookies and no tracking script,
-   and stores only the language choice in the browser. If a later change adds any of these,
-   the privacy policy has to change first. */
+   The privacy policy says this website uses no cookies for advertising or analytics and no tracking script
+   of another company. It stores the language choice in the browser, and for the open tab a visit number and
+   the campaign tags of the visit signal (`app/lib/visitSignal.ts`), which counts visits for Solarium's CRM.
+   If a later change adds anything to these, the privacy policy has to change first. */
 
 export type LegalBlock = { type: "paragraph"; text: string } | { type: "list"; items: string[] };
 
@@ -112,6 +113,10 @@ export const PRIVACY_POLICY: LegalDocument = {
         {
           "type": "paragraph",
           "text": "This website does not use advertising cookies or analytics cookies. It stores one setting in your browser, your choice of language, so that the page opens in that language the next time."
+        },
+        {
+          "type": "paragraph",
+          "text": "To count the visits to our pages and to our campaign links, each page of this website tells us when it opens, and then once a minute while you look at it, which page it is, the campaign tags of the link you arrived by, the website that sent you, whether you use a phone or a computer, and a random number for your visit. The random number and the campaign tags stay in your browser only until you close the tab. None of this includes your name, your number or anything you type, and we do not use it to find out who you are."
         },
         {
           "type": "paragraph",

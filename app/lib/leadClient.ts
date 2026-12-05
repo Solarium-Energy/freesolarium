@@ -28,11 +28,11 @@ export function newSubmissionId(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-const CAMPAIGN_KEYS = ["utm_source", "utm_medium", "utm_campaign"] as const;
-type CampaignTags = Partial<Record<(typeof CAMPAIGN_KEYS)[number], string>>;
+export const CAMPAIGN_KEYS = ["utm_source", "utm_medium", "utm_campaign"] as const;
+export type CampaignTags = Partial<Record<(typeof CAMPAIGN_KEYS)[number], string>>;
 
 /** The campaign tags of an address: `utm_source`, `utm_medium` and `utm_campaign`, those that are set. */
-function campaignTags(search: string): CampaignTags {
+export function campaignTags(search: string): CampaignTags {
   const params = new URLSearchParams(search);
   const tags: CampaignTags = {};
   for (const key of CAMPAIGN_KEYS) {

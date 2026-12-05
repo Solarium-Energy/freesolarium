@@ -112,6 +112,10 @@ These values came from the client brief or the existing Solarium site. Anything 
    - Documents upload from the browser straight into the CRM's storage through one-time links.
    - Environment variables: `CRM_INTAKE_URL` and `CRM_INTAKE_KEY` (server only), `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (browser).
    - Without the two CRM variables, development skips the call and production shows the visitor an error instead of a confirmation.
+8. **Visit signal**: every page tells the CRM that it is open, once when it opens and then every minute while it is in view, so the CRM can count visits by campaign (`app/lib/visitSignal.ts`, sent by `app/components/VisitSignal.tsx` in the layout).
+   - It goes from the browser straight to the CRM's `lead_intake` on `NEXT_PUBLIC_SUPABASE_URL`, with no key: the CRM takes it by the page's origin. Without that variable nothing is sent.
+   - It carries a random visit number, the path, the campaign tags of the link the visit started with, the referring website's host and "phone" or "computer". Nothing personal and nothing typed. The visit number and the tags are kept in sessionStorage for the open tab; a link with other campaign tags starts a new visit. A visit that starts with `?test=1` sends nothing.
+   - The privacy policy (section 3) describes it.
 
 ## Notes
 

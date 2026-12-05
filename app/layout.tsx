@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import CampaignMemory from "./components/CampaignMemory";
 import Motion from "./components/Motion";
+import VisitSignal from "./components/VisitSignal";
 import { LanguageProvider } from "./lib/language";
 import { SHARE_IMAGE } from "./lib/shareImage";
 
@@ -78,6 +79,7 @@ export default function RootLayout({
         <LanguageProvider>{children}</LanguageProvider>
         <Motion />
         <CampaignMemory />
+        <VisitSignal />
       </body>
     </html>
   );
