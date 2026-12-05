@@ -1,14 +1,17 @@
 /* The quotation PDF, browser side: wait for the fonts, load the logo, the payment QR and the pictures of the
    chosen structure height, draw each page of the quotation on its own canvas, and wrap the pictures into an
-   A4 PDF, one page each. A page is a picture, so its words cannot be tapped: the areas a page marks as links
+   A4 PDF, one page each. For a visitor who came through a partner's link the head of page 1 also carries
+   the partner's logo and the headline of its campaign (app/lib/partners.ts). A page is a picture, so its words cannot be tapped: the areas a page marks as links
    are laid over the picture as link annotations. The drawing itself is
    in pdf/quotation218.ts, built from the parts in pdf/pdfParts.ts with the values of pdf/pdfTheme.ts. */
 
+import { visitSource } from "./leadClient";
+import { partnerOf } from "./partners";
 import { PAYMENT_QR_IMAGE } from "./payment";
 import { QUOTATION_218_PAGES } from "./pdf/quotation218";
 import type { LogoImage } from "./pdf/pdfParts";
 import { PDF_FONTS, PDF_PAGE, PDF_SAMPLE_TEXT, PDF_TYPE } from "./pdf/pdfTheme";
-import type { PaymentMode, QuotationFormData } from "./quotation";
+import type { OrderDocumentKey, PaymentMode, QuotationFormData } from "./quotation";
 import { structurePicturesFor } from "./structurePictures";
 
 /* The page already loads both families. The PDF waits until every face it draws with is ready, with the
@@ -143,22 +146,29 @@ export function jpegDataUrlToPdfBlob(jpegDataUrl: string, imgW: number, imgH: nu
   return jpegPagesToPdfBlob([{ dataUrl: jpegDataUrl, width: imgW, height: imgH }]);
 }
 
-/** Draws the quotation and returns it as a PDF of its pages. */
+/** Draws the quotation and returns it as a PDF of its pages. A visitor who came through a partner's link
+    gets the partner's logo and headline in the head of page 1; the PDF of everybody else is unchanged. */
 export async function generateQuotationPdfBlob(
   data: QuotationFormData,
   paymentMode: PaymentMode | null,
   quoteNo: string | null,
-  quoteDate: string
+  quoteDate: string,
+  /** For an order: the documents that reached Solarium, ticked on page 2. Left out for a quotation. */
+  documentsReceived?: readonly OrderDocumentKey[]
 ): Promise<Blob> {
   await loadPdfFonts();
+  const visitPartner = partnerOf(visitSource());
   const pictures = structurePicturesFor(data.structureHeight);
-  const [logo, qr, structureQr, ...views] = await Promise.all([
+  const [logo, qr, partnerLogo, structureQr, ...views] = await Promise.all([
     loadPicture("/images/solarium-logo.png"),
     loadPicture(PAYMENT_QR_IMAGE),
+    visitPartner ? loadPicture(visitPartner.logo.src) : null,
     pictures ? loadPicture(pictures.qr) : null,
     ...(pictures ? pictures.views.map(loadPicture) : []),
   ]);
   const structure = pictures ? { views, qr: structureQr, video: pictures.video } : null;
+  // The PDF is in English, so it takes the English lines of the headline.
+  const partner = visitPartner ? { logo: partnerLogo, lines: visitPartner.headline.en } : null;
 
   const pages = QUOTATION_218_PAGES.map((drawPage) => {
     const canvas = document.createElement("canvas");
@@ -166,7 +176,7 @@ export async function generateQuotationPdfBlob(
     canvas.height = Math.round(PDF_PAGE.height * PDF_PAGE.scale);
     const ctx = canvas.getContext("2d")!;
     ctx.scale(PDF_PAGE.scale, PDF_PAGE.scale);
-    const { links } = drawPage(ctx, { data, paymentMode, quoteNo, quoteDate, logo, qr, structure });
+    const { links } = drawPage(ctx, { data, paymentMode, quoteNo, quoteDate, logo, qr, structure, documentsReceived, partner });
     // The page is drawn in its own units and stored as a picture that is PDF_PAGE.scale times as large.
     const scaled = links.map((link) => ({
       x: link.x * PDF_PAGE.scale,

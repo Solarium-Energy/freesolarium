@@ -1102,7 +1102,48 @@ html:lang(gu) .file-row span.s {
 .bill-wrap .book-head .muted {
   margin-top: var(--space-4);
 }
-/* A link inside the privacy line: underlined, so it is not shown by colour alone. */
+/* The order page: the booking page's frame, with the quotation's price blocks inside its first card. */
+/* The mark of a partner, for a visitor who came through the partner's link: its logo, the campaign's
+   headline and the partner's line. No tight tracking and room between the lines, so the Gujarati headline
+   keeps the marks above and below its letters. */
+.order-partner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+  padding: var(--space-3) var(--space-5) var(--space-3) var(--space-3);
+  width: fit-content;
+  max-width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--corner-md);
+}
+.order-partner img {
+  flex: none;
+  width: 88px;
+  height: 88px;
+}
+.order-partner-headline {
+  font: 600 20px/1.35 var(--font-sans);
+  letter-spacing: 0;
+  color: var(--foreground);
+}
+.order-partner-line {
+  margin-top: var(--space-1);
+  font: 400 14px/1.4 var(--font-sans);
+  color: var(--muted-foreground);
+}
+.order-intro {
+  margin-top: var(--space-4);
+}
+.order-seg {
+  justify-self: start;
+}
+.order-quote {
+  gap: var(--space-4);
+}
+/* A link inside the privacy line or a note: underlined, so it is not shown by colour alone. */
+.order-note a,
 .bill-privacy a {
   color: var(--brand);
   font-weight: 600;
@@ -1121,6 +1162,29 @@ html:lang(gu) .file-row span.s {
   }
   .book-actions .btn {
     width: 100%;
+  }
+  .order-partner {
+    gap: var(--space-3);
+    padding-right: var(--space-4);
+  }
+  .order-partner img {
+    width: 72px;
+    height: 72px;
+  }
+  .order-partner-headline {
+    font-size: 17px;
+  }
+  .order-partner-line {
+    font-size: 13px;
+  }
+}
+@media (max-width: 379px) {
+  .order-partner img {
+    width: 64px;
+    height: 64px;
+  }
+  .order-partner-headline {
+    font-size: 16px;
   }
 }
 
@@ -1195,6 +1259,20 @@ html:lang(gu) .qbar .seg button {
 @media (min-width: 768px) and (max-width: 1119px) {
   html:lang(gu) .hero .qbar {
     grid-template-columns: minmax(min-content, 1fr) 1fr 1fr 1fr;
+  }
+}
+
+/* ---------- A step's own link ---------- */
+/* Under the step's sentence. On a phone the steps hang on a line with their numbers in the first column:
+   the link stays in the column of the words. */
+.steps .step-link {
+  margin-top: 10px;
+  font-size: 14.5px;
+}
+@media (max-width: 767px) {
+  .steps .s .step-link {
+    grid-column: 2;
+    justify-self: start;
   }
 }
 

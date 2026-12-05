@@ -8,6 +8,7 @@ import { useSyncExternalStore } from "react";
 import { WHATSAPP_LINK, site, whatsappLabel } from "../lib/content";
 import { GUJARATI_ENABLED, useLanguage } from "../lib/language";
 import BookButton from "./BookButton";
+import OrderButton from "./OrderButton";
 import Sheet, { useSheet } from "./ui/Sheet";
 import { cx } from "./ui/cx";
 
@@ -99,6 +100,7 @@ export default function Header() {
             <MessageCircle className="ico" aria-hidden="true" /> <span className="tel-digits">{site.phoneDisplay}</span>
           </a>
           {GUJARATI_ENABLED && <LanguageSwitch />}
+          <OrderButton onDark={!solid} />
           <BookButton />
           <button
             type="button"
@@ -133,6 +135,7 @@ export default function Header() {
           <MessageCircle className="ico" aria-hidden="true" /> {site.phoneDisplay}
         </a>
         <BookButton block onClick={() => menu.hide()} />
+        <OrderButton block onClick={() => menu.hide()} />
       </Sheet>
     </>
   );

@@ -262,6 +262,10 @@ export type DocHeaderContent = {
   title: string;
   /** Reference fields on the right, such as the quote number and the date. */
   refs: { label: string; value: string }[];
+  /** A partner's mark at the right end, in the place of the reference fields: the lines of its headline and,
+      right of them, its logo (null when it could not be loaded: then the lines stand alone). The lines are
+      written as they are, never cut: the title gives way to them. */
+  partner?: { logo: LogoImage | null; lines: readonly string[] } | null;
 };
 
 /** The head of a document: logo, scheme line, an optional eyebrow and the title, reference fields, a hairline under it.
@@ -296,12 +300,37 @@ export function DocHeader(doc: Doc, content: DocHeaderContent) {
   vline(ctx, cursor, y + 2, y + logoHeight - 2, "border");
   cursor += 14;
 
-  // The reference fields on the right.
-  const refsWidth = 170;
-  const refsX = x + width - refsWidth;
-  content.refs.forEach((ref, index) => {
-    fieldLine(ctx, ref.label, ref.value, refsX, refsWidth, y + 11 + index * 21);
-  });
+  // The right end: a partner's mark or the reference fields.
+  let refsX = x + width - 170;
+  if (content.partner) {
+    // The logo is higher than Solarium's, centred on the same middle and reaching a little into the top
+    // margin, so its small letters keep their shape. It is a large picture drawn small: the best smoothing
+    // keeps its fine rings clean. The headline's lines end left of it, centred on the middle as a block.
+    const markHeight = 50;
+    let right = x + width;
+    if (content.partner.logo) {
+      const markWidth = (content.partner.logo.width / content.partner.logo.height) * markHeight;
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(content.partner.logo.image, right - markWidth, middle - markHeight / 2, markWidth, markHeight);
+      ctx.restore();
+      right -= markWidth + 10;
+    }
+    const lineHeight = 14;
+    const firstBaseline = middle + 4 - ((content.partner.lines.length - 1) * lineHeight) / 2;
+    let linesWidth = 0;
+    content.partner.lines.forEach((line, index) => {
+      drawText(ctx, line, right, firstBaseline + index * lineHeight, "heading", "foreground", "right");
+      linesWidth = Math.max(linesWidth, measure(ctx, line, "heading"));
+    });
+    refsX = right - linesWidth;
+  } else {
+    const refsWidth = x + width - refsX;
+    content.refs.forEach((ref, index) => {
+      fieldLine(ctx, ref.label, ref.value, refsX, refsWidth, y + 11 + index * 21);
+    });
+  }
 
   // The eyebrow, with the sun dot in front of it, and the title under it. Without an eyebrow the title's
   // baseline sits so that the title is centred on the middle of the logo.

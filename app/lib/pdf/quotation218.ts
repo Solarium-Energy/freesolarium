@@ -15,10 +15,12 @@ import {
   FLOOR_SHEET_OPTIONS,
   HEIGHT_SHEET_OPTIONS,
   NBFC_LOAN_TENURE,
+  ORDER_DOCUMENTS,
   QUOTATION_VALIDITY_DAYS,
   computeQuotationNumbers,
   fmtNum,
   optionCharge,
+  type OrderDocumentKey,
   type PaymentMode,
   type QuotationFormData,
 } from "../quotation";
@@ -61,6 +63,13 @@ export type Quotation218Input = {
       the address that QR holds. Null when the height has no pictures; a view or the QR is null when it
       could not be loaded. */
   structure: { views: (LogoImage | null)[]; qr: LogoImage | null; video: string } | null;
+  /** For the PDF of an order: the documents that reached Solarium. Page 2 then lists the documents as
+      received and ticks these. Without it, a quotation, the page lists the documents required, unticked. */
+  documentsReceived?: readonly OrderDocumentKey[] | null;
+  /** For a visitor who came through a partner's link: the partner's logo (null when it could not be loaded)
+      and the lines of the campaign's headline, drawn at the right end of page 1's head. Left out for
+      everybody else. */
+  partner?: { logo: LogoImage | null; lines: readonly string[] } | null;
 };
 
 const rupees = (amount: number) => `₹${fmtNum(amount)}`;
@@ -79,6 +88,7 @@ function drawPage1(ctx: CanvasRenderingContext2D, input: Quotation218Input) {
     scheme: ["PM Surya Ghar:", "Muft Bijli Yojana"],
     title: "2.18 kW system quotation",
     refs: [],
+    partner: input.partner,
   });
   gap(doc);
 
@@ -245,10 +255,10 @@ function drawPage1(ctx: CanvasRenderingContext2D, input: Quotation218Input) {
   return finishPage(doc);
 }
 
-/** Page 2: what the customer gets, the documents required, and the pictures of the structure at the chosen
-    height with the QR of its 3D video. */
+/** Page 2: what the customer gets, the documents (required, or received for an order), and the pictures of
+    the structure at the chosen height with the QR of its 3D video. */
 function drawPage2(ctx: CanvasRenderingContext2D, input: Quotation218Input) {
-  const { data, quoteNo, logo, structure } = input;
+  const { data, quoteNo, logo, structure, documentsReceived } = input;
   const doc = newDoc(ctx);
 
   PageHeader(doc, {
@@ -271,12 +281,10 @@ function drawPage2(ctx: CanvasRenderingContext2D, input: Quotation218Input) {
   });
   gap(doc, 16);
 
+  // A quotation lists the documents an order needs. An order's PDF says which of them have arrived.
   CheckList(doc, {
-    title: "Documents required",
-    items: ["Electricity bill", "Bank passbook", "Aadhaar card", "PAN card", "House photo", "Rooftop photo"].map((label) => ({
-      label,
-      ticked: false,
-    })),
+    title: documentsReceived ? "Documents received" : "Documents required",
+    items: ORDER_DOCUMENTS.map((item) => ({ label: item.label, ticked: documentsReceived?.includes(item.key) ?? false })),
   });
 
   // Without the pictures the page ends at the documents, as it did before them.

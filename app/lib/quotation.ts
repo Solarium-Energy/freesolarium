@@ -16,6 +16,24 @@ export interface QuotationFormData {
   pincode: string;
 }
 
+/** The documents an order asks for, as the quotation PDF lists them. On an order's PDF each one that reached
+    Solarium is ticked. The Aadhaar card counts when both of its sides came. */
+export const ORDER_DOCUMENTS = [
+  { key: "bill", label: "Electricity bill" },
+  { key: "bank", label: "Bank passbook" },
+  { key: "aadhaar", label: "Aadhaar card" },
+  { key: "pan", label: "PAN card" },
+  { key: "house", label: "House photo" },
+  { key: "roof", label: "Rooftop photo" },
+] as const;
+
+export type OrderDocumentKey = (typeof ORDER_DOCUMENTS)[number]["key"];
+
+/** Today's date as the quotation shows it. */
+export function quotationDate() {
+  return new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
 /** How many days a quotation is valid: "Valid for 15 days" on the sheet and the PDF, and clause 4 of its terms. */
 export const QUOTATION_VALIDITY_DAYS = 15;
 

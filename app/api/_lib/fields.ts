@@ -19,6 +19,8 @@ export const DOC_TYPES = [
   "passport-photo",
   "house-photo",
   "geotagged-photo",
+  "rooftop-photo",
+  "order-pdf",
   "site-media",
 ] as const;
 
@@ -169,4 +171,18 @@ export function readMeta(body: Record<string, unknown>, errors: Errors) {
 
 export function hasKeys(value: Out) {
   return Object.keys(value).length > 0;
+}
+
+/** A quote number as the CRM issues it. The quotation form and the answers of the routes check the same. */
+export const QUOTE_NO_PATTERN = /^[A-Za-z0-9/_-]{1,24}$/;
+
+/** An optional quote number, as the CRM gave it for a quotation. */
+export function quoteNo(source: Record<string, unknown>, key: string, out: Out, errors: Errors, path: string) {
+  const value = source[key];
+  if (isEmpty(value)) return;
+  if (typeof value !== "string" || !QUOTE_NO_PATTERN.test(value.trim())) {
+    errors[path] = "Not a quote number";
+    return;
+  }
+  out[key] = value.trim();
 }

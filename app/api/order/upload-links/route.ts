@@ -19,7 +19,7 @@ const MAX_SIZE = new Map<string, number>([
 ]);
 
 /**
- * One-time upload links for the booking form. Files go from the browser
+ * One-time upload links for the order page and the light bill page. Files go from the browser
  * straight to the CRM's storage, never through this server.
  */
 export async function POST(request: Request) {
@@ -44,7 +44,10 @@ export async function POST(request: Request) {
       errors[`files.${index}.doc_type`] = "Unknown document type";
     }
     const max = MAX_SIZE.get(contentType);
-    if (!max || (contentType === "video/mp4" && docType !== "site-media")) {
+    // A video belongs to the site media only. The order's own PDF is a PDF and nothing else.
+    const wrongPair =
+      (contentType === "video/mp4" && docType !== "site-media") || (docType === "order-pdf" && contentType !== "application/pdf");
+    if (!max || wrongPair) {
       errors[`files.${index}.content_type`] = "File type not allowed";
     } else if (typeof size !== "number" || !Number.isInteger(size) || size <= 0 || size > max) {
       errors[`files.${index}.size`] = `File must be larger than 0 and at most ${max / MB} MB`;

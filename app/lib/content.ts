@@ -412,6 +412,8 @@ export const JOURNEY = [
     guWhen: "તે જ દિવસે",
     body: "Get online quotation and submit documents.",
     guBody: "ઓનલાઇન ક્વોટેશન મેળવો અને દસ્તાવેજો સબમિટ કરો.",
+    // This step has a page of its own: the order page, with the quotation and the documents on it.
+    cta: { label: "Create your order", guLabel: "તમારો ઓર્ડર બનાવો", href: "/order" },
   },
   {
     n: "03",

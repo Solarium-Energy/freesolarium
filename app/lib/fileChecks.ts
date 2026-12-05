@@ -1,5 +1,5 @@
 /**
- * The checks of a file a visitor chooses, shared by the booking page and the light bill page.
+ * The checks of a file a visitor chooses, shared by the order page and the light bill page.
  */
 
 export const MAX_MB = 10;

@@ -23,7 +23,7 @@ export type LegalDocument = {
 
 export const PRIVACY_POLICY: LegalDocument = {
   "title": "Privacy policy",
-  "updated": "Last updated: 1 December 2026",
+  "updated": "Last updated: 5 December 2026",
   "intro": [
     {
       "type": "paragraph",
@@ -70,16 +70,16 @@ export const PRIVACY_POLICY: LegalDocument = {
         },
         {
           "type": "paragraph",
-          "text": "When you book a system:"
+          "text": "When you create your order:"
         },
         {
           "type": "list",
           "items": [
-            "your name, mobile number, email address, city and pincode",
-            "your DISCOM, the type of project, whether you need a loan, and whether the name on the bill matches the name in the bank",
-            "the length and width of the shadow-free area of your roof, and any remarks you write",
-            "the name of the partner who referred you and their referral number, if any",
-            "your documents: the latest electricity bill, a passport size photograph, your Aadhaar card (front and back), your PAN card, a cancelled cheque or bank passbook, a photo of your house, a geo-tagged photo of the place for the system, and photos or videos of the site"
+            "your name, mobile number and PIN code",
+            "your subsidy category, your DISCOM, the floor and the height of the structure and the payment mode you choose, with the quotation they give",
+            "the referral number of the partner who sent you, if the link you came through carries one",
+            "your documents: the latest electricity bill, your Aadhaar card (front and back), your PAN card, a cancelled cheque or the first page of your bank passbook, a photo of your house and a photo of your roof",
+            "the PDF of your order that the page makes for you: a copy of it is kept with your order"
           ]
         },
         {

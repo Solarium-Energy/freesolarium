@@ -2,6 +2,7 @@ import "server-only";
 
 import { NextResponse } from "next/server";
 import type { CrmResult } from "./crm";
+import { QUOTE_NO_PATTERN } from "./fields";
 
 /** Steps shared by the lead routes: body size, JSON, honeypot and a per-address limit. */
 
@@ -116,8 +117,6 @@ export function crmResponse(result: CrmResult, onOk: (data: Record<string, unkno
 }
 
 /** A quote number as the CRM issues it: 1 to 24 letters, digits, "-", "/" or "_". */
-const QUOTE_NO_PATTERN = /^[A-Za-z0-9/_-]{1,24}$/;
-
 /**
  * The answer for a `submit` call. With `passQuoteNo`, a quote number in the CRM's answer is passed on when it
  * has that form, and dropped without an error otherwise. It is never logged.

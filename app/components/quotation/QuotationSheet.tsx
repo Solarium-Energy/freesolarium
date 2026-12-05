@@ -2,40 +2,18 @@
 
 import { ArrowRight, Download, PhoneCall } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { WHATSAPP_LINK, inr } from "../../lib/content";
+import { WHATSAPP_LINK } from "../../lib/content";
 import { useLanguage } from "../../lib/language";
-import {
-  BANK_LOAN_TENURE,
-  DISCOM_SHEET_OPTIONS,
-  FLOOR_SHEET_OPTIONS,
-  HEIGHT_SHEET_OPTIONS,
-  NBFC_LOAN_TENURE,
-  QUOTATION_VALIDITY_DAYS,
-  fmtNum,
-  optionCharge,
-  type PaymentMode,
-} from "../../lib/quotation";
+import { QUOTATION_VALIDITY_DAYS, quotationDate } from "../../lib/quotation";
 import { generateQuotationPdfBlob } from "../../lib/quotationPdf";
 import Alert from "../ui/Alert";
 import Button from "../ui/Button";
-import ChoiceCard from "../ui/ChoiceCard";
 import { Field, Input } from "../ui/Field";
 import FormSteps from "../ui/FormSteps";
-import PriceTable, { type PriceRow } from "../ui/PriceTable";
 import ResultScreen from "../ui/ResultScreen";
 import Sheet, { useSettled } from "../ui/Sheet";
+import QuotationBreakdown from "./QuotationBreakdown";
 import { useQuotation } from "./QuotationProvider";
-
-const MODES: { mode: PaymentMode; title: string }[] = [
-  { mode: "cash", title: "Cheque / NEFT / IMPS / UPI / RTGS" },
-  { mode: "bank", title: "Nationalized bank loan" },
-  { mode: "nbfc", title: "NBFC loan" },
-];
-
-/** Today's date as the quotation shows it. */
-function quoteDate() {
-  return new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" });
-}
 
 /** The three steps of the quotation: the bar (done), the details, the quotation. */
 export default function QuotationSheet() {
@@ -237,68 +215,6 @@ function DetailsStep() {
 function QuotationStep() {
   const q = useQuotation();
   const { isGu } = useLanguage();
-  const calc = q.calc;
-  const rupees = (amount: number) => `₹${fmtNum(amount)}`;
-  // A loan's net cost: the amount, and the words that the lender's interest comes on top. No interest figure.
-  const plusInterest = (amount: number) => (
-    <>
-      {rupees(amount)} <span className="pt-plus">+ interest</span>
-    </>
-  );
-
-  // What the visitor pays: the system, the discount, the three extras, and the upfront sum. The figures are
-  // the chosen category's. SC / ST has no system price and discount yet, so its block starts with the standard
-  // system.
-  const breakdown: PriceRow[] =
-    calc.systemPrice !== null && calc.specialDiscount !== null
-      ? [
-          { label: "System price 2.18 kW", value: inr(calc.systemPrice) },
-          { label: "Special discount", value: `− ${inr(calc.specialDiscount)}`, kind: "less" },
-        ]
-      : [];
-  const payRows: PriceRow[] = [
-    ...breakdown,
-    { label: "Standard system", value: inr(calc.standardPrice), kind: "sum" },
-    { label: `(1) Floor, ${q.floor}`, value: optionCharge(FLOOR_SHEET_OPTIONS.find((o) => o.label === q.floor)) },
-    {
-      label: `(2) Structure height, ${q.structureHeight}`,
-      value: optionCharge(HEIGHT_SHEET_OPTIONS.find((o) => o.label === q.structureHeight)),
-    },
-    { label: `(3) Meter charges, ${q.discom}`, value: optionCharge(DISCOM_SHEET_OPTIONS.find((o) => o.label === q.discom)) },
-    {
-      label: "Upfront payment (including 5-year solar system insurance)",
-      note: `${inr(calc.standardPrice)} + (1) + (2) + (3)`,
-      value: rupees(calc.finalPrice),
-      kind: "sum",
-    },
-  ];
-
-  // What comes back: the two subsidies and their total.
-  const backRows: PriceRow[] = [
-    { label: "Central Govt subsidy (credited later)", value: inr(calc.centralSubsidy) },
-    { label: "Gujarat Govt subsidy (credited later)", value: inr(calc.gujaratSubsidy) },
-    { label: "Total subsidy", value: inr(calc.totalSubsidy), kind: "sum" },
-  ];
-
-  const termRows: Record<PaymentMode, PriceRow[]> = {
-    cash: [
-      { label: "Before dispatch", note: "100% of the upfront payment", value: rupees(calc.cash.beforeDispatch) },
-      { label: "Net cost after subsidy*", note: "(1)+(2)+(3)", value: rupees(calc.cash.netAfterSubsidy), kind: "total" },
-    ],
-    bank: [
-      { label: "Down payment 10%", note: "10% of final price", value: rupees(calc.bank.downPayment) },
-      { label: "Loan amount 90%", note: "90% of final price", value: rupees(calc.bank.loanAmount) },
-      { label: "Loan tenure", value: BANK_LOAN_TENURE },
-      { label: "Net cost after subsidy*", note: "(1)+(2)+(3)", value: plusInterest(calc.bank.netAfterSubsidy), kind: "total" },
-    ],
-    nbfc: [
-      { label: "Down payment 0%", value: "₹0" },
-      { label: "Loan amount 100%", note: "100% of final price", value: rupees(calc.nbfc.loanAmount) },
-      { label: "Loan tenure", value: NBFC_LOAN_TENURE },
-      { label: "Net cost after subsidy*", note: "(1)+(2)+(3)", value: plusInterest(calc.nbfc.netAfterSubsidy), kind: "total" },
-    ],
-  };
-  const mode = q.paymentMode ?? "cash";
 
   return (
     <div className="q-quote">
@@ -332,43 +248,19 @@ function QuotationStep() {
         )}
         <dt>Date</dt>
         <dd>
-          {quoteDate()}
+          {quotationDate()}
           <span className="kv-note">Valid for {QUOTATION_VALIDITY_DAYS} days</span>
         </dd>
       </dl>
 
-      {/* The price in three blocks: what is paid, what comes back, and what it costs in the end. */}
-      <section className="pt-block" aria-labelledby="q-block-pay">
-        <h4 id="q-block-pay">What you pay</h4>
-        <PriceTable rows={payRows} />
-      </section>
-      <section className="pt-block is-positive" aria-labelledby="q-block-back">
-        <h4 id="q-block-back">What comes back to your bank account</h4>
-        <PriceTable rows={backRows} />
-        <small className="pt-block-note">100% subsidy credited to bank *First 3 lakh households</small>
-      </section>
-      <PriceTable
-        className="is-effective"
-        rows={[
-          {
-            label: "Effective cost after subsidy*",
-            note: "(1) + (2) + (3)",
-            value: rupees(calc.effectiveCost),
-            kind: "total",
-          },
-        ]}
+      <QuotationBreakdown
+        calc={q.calc}
+        floor={q.floor}
+        structureHeight={q.structureHeight}
+        discom={q.discom}
+        paymentMode={q.paymentMode ?? "cash"}
+        onPaymentMode={q.setPaymentMode}
       />
-
-      <div className="q-pay">
-        <h4 id="q-pay-title">Payment mode &amp; terms</h4>
-        <div className="q-modes" role="group" aria-labelledby="q-pay-title">
-          {MODES.map((item) => (
-            <ChoiceCard key={item.mode} title={item.title} on={mode === item.mode} onSelect={() => q.setPaymentMode(item.mode)} />
-          ))}
-        </div>
-        <PriceTable rows={termRows[mode]} />
-        <small className="fine">*After the subsidy is credited to your bank account. Subject to eligibility and scheme terms.</small>
-      </div>
     </div>
   );
 }
@@ -392,7 +284,7 @@ function QuotationFooter({ backLabel }: { backLabel: string }) {
         pincode: q.pincode,
       };
       // The quote number the CRM gave, or none: the website never makes one.
-      const pdfBlob = await generateQuotationPdfBlob(data, q.paymentMode, q.quoteNo, quoteDate());
+      const pdfBlob = await generateQuotationPdfBlob(data, q.paymentMode, q.quoteNo, quotationDate());
       const url = URL.createObjectURL(pdfBlob);
       const safeName = (data.name || "Customer").trim().replace(/[^a-zA-Z0-9_-]+/g, "-");
       const a = document.createElement("a");

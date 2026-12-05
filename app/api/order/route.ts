@@ -9,6 +9,8 @@ import {
   name,
   oneOf,
   phone,
+  pincode,
+  quoteNo,
   readMeta,
   readSubmissionId,
   text,
@@ -20,8 +22,8 @@ import { invalidResponse, readLeadRequest, submitResponse } from "../_lib/reques
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * The booking form: a lead with its order details and the documents that
- * were already uploaded to the CRM's storage. Nothing is kept on this server.
+ * The order page: a lead with its order details, the number of the quotation the order is placed on, and
+ * the documents that were already uploaded to the CRM's storage. Nothing is kept on this server.
  */
 export async function POST(request: Request) {
   const read = await readLeadRequest(request, "order");
@@ -43,11 +45,9 @@ export async function POST(request: Request) {
     errors["customer.email"] = "Must be text";
   }
   text(customerIn, "city", 80, customer, errors, "customer.city");
-  const pincode = typeof customerIn.pincode === "string" ? customerIn.pincode.trim() : "";
-  if (pincode) {
-    if (!/^\d{6}$/.test(pincode)) errors["customer.pincode"] = "Enter a 6 digit pincode";
-    else customer.pincode = pincode;
-  }
+  // The order page asks for the PIN code and does not send without one. Here a missing one is let through,
+  // and one that is not a PIN code is refused, as on the light bill route.
+  pincode(customerIn, "pincode", customer, errors, "customer.pincode", false);
 
   const orderIn = asObject(body.order);
   const order: Out = {};
@@ -58,6 +58,8 @@ export async function POST(request: Request) {
   measure(orderIn, "shadow_free_length", 1000, order, errors, "order.shadow_free_length");
   measure(orderIn, "shadow_free_width", 1000, order, errors, "order.shadow_free_width");
   text(orderIn, "remarks", 2000, order, errors, "order.remarks");
+  // The quote number the CRM gave for the quotation of the same submit: it ties the order to that quotation.
+  quoteNo(orderIn, "quote_no", order, errors, "order.quote_no");
 
   const referralIn = asObject(body.referral);
   const referral: Out = {};
@@ -85,6 +87,8 @@ export async function POST(request: Request) {
   });
 
   const meta = readMeta(body, errors);
+  // The language the visitor read the page in, as on the light bill route.
+  oneOf(asObject(body.meta), "language", ["en", "gu"], meta, errors, "meta.language");
 
   if (hasKeys(errors)) return invalidResponse("Check the highlighted fields", errors);
 

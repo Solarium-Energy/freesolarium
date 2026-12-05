@@ -1,5 +1,5 @@
 /**
- * Browser helpers shared by the quotation card, the booking page and the light bill page.
+ * Browser helpers shared by the quotation card, the order page and the light bill page.
  */
 
 export type LeadMeta = {
@@ -97,6 +97,13 @@ export function buildMeta(): LeadMeta {
     if (trimmed) meta[key] = trimmed;
   }
   return meta;
+}
+
+/** The campaign source of this visit: the `utm_source` of this page's address or, when it has none, of the link
+    the visit started with. "" when there is none, and on the server. */
+export function visitSource() {
+  if (typeof window === "undefined") return "";
+  return buildMeta().utm_source ?? "";
 }
 
 /**

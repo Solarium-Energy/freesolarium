@@ -1,5 +1,7 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
 import { JOURNEY } from "../lib/content";
 import { useLanguage } from "../lib/language";
 
@@ -150,6 +152,12 @@ export default function RisingSteps() {
                 <span className="when">{isGu ? step.guWhen : step.when}</span>
                 <h3>{isGu ? step.guTitle : step.title}</h3>
                 <p>{isGu ? step.guBody : step.body}</p>
+                {"cta" in step && (
+                  <Link className="link step-link" href={step.cta.href}>
+                    {isGu ? step.cta.guLabel : step.cta.label}
+                    <ArrowRight className="ico" aria-hidden="true" />
+                  </Link>
+                )}
               </li>
             ))}
           </ol>
