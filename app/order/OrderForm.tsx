@@ -76,6 +76,8 @@ const DISCOM_GU = new Map<string, string>([
   ["DGVCL", "ડીજીવીસીએલ"],
   ["Torrent Power", "ટોરેન્ટ"],
 ]);
+/* In the list, Torrent Power is "Torrent", as in the form: the line then fits a phone's width. */
+const discomListName = (label: string) => (label === "Torrent Power" ? "Torrent" : label);
 const DISCOM_ORDER = [...DISCOM_GU.keys()];
 const DISCOMS = DISCOM_OPTIONS.filter((option) => !("custom" in option)).sort(
   (a, b) => DISCOM_ORDER.indexOf(a.label) - DISCOM_ORDER.indexOf(b.label)
@@ -266,6 +268,8 @@ const W = {
   height: { en: "Front leg structure height", gu: "સ્ટ્રક્ચરની ઊંચાઈ" },
   discom: { en: "DISCOM", gu: "તમારી વીજ કંપની (DISCOM)" },
   chooseDiscom: { en: "Choose your DISCOM", gu: "તમારી DISCOM પસંદ કરો" },
+  // The first line of the DISCOM list: short, so it fits a phone's width. The label above names the list.
+  select: { en: "Select", gu: "પસંદ કરો" },
   quotation: { en: "Your quotation", gu: "તમારું ક્વોટેશન" },
   choosePayment: { en: "Choose your payment mode", gu: "તમારી ચુકવણીની રીત પસંદ કરો" },
   details: { en: "Your details", gu: "તમારી વિગતો" },
@@ -716,8 +720,11 @@ export default function OrderForm() {
     );
   }
 
+  // No-break spaces keep "10 MB" and "10 MB સુધી" whole when the hint wraps on a phone.
   const hintOf = (key: DocKey) =>
-    DOCS[key].accept === PHOTO_OR_PDF ? "JPG, PNG or PDF, up to 10 MB / 10 MB સુધી" : "JPG or PNG, up to 10 MB / 10 MB સુધી";
+    DOCS[key].accept === PHOTO_OR_PDF
+      ? "JPG, PNG or PDF, up to 10\u00a0MB / 10\u00a0MB\u00a0સુધી"
+      : "JPG or PNG, up to 10\u00a0MB / 10\u00a0MB\u00a0સુધી";
   // A refused file is named in both languages.
   const checkOf = (key: DocKey) => (file: File) => {
     const refusal = checkFile(file, DOCS[key].accept, false, false);
@@ -861,10 +868,10 @@ export default function OrderForm() {
                         clearError("orderDiscom");
                       }}
                     >
-                      <option value="">{both(W.chooseDiscom)}</option>
+                      <option value="">{both(W.select)}</option>
                       {DISCOMS.map((option) => (
                         <option key={option.label} value={option.label}>
-                          {`${option.label} / ${DISCOM_GU.get(option.label) ?? option.label} (${option.sub})`}
+                          {`${discomListName(option.label)} / ${DISCOM_GU.get(option.label) ?? option.label} (${option.sub})`}
                         </option>
                       ))}
                     </Select>
@@ -1043,7 +1050,7 @@ export default function OrderForm() {
                         clearError(key);
                       }}
                       check={checkOf(key)}
-                      chooseLabel={both(W.upload)}
+                      chooseLabel={<Bi words={W.upload} />}
                       removeLabel={both(W.remove)}
                       error={errors[key]}
                     />

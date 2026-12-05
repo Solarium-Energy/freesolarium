@@ -17,8 +17,8 @@ type Props = {
   onChange: (file: File | null) => void;
   /** Returns the sentence that refuses a file, or null to take it. */
   check?: (file: File) => string | null;
-  /** The zone's bold line, such as "Click to upload". */
-  chooseLabel: string;
+  /** The zone's bold line, such as "Click to upload". It can carry more than text, such as a second line. */
+  chooseLabel: ReactNode;
   /** The label of the button that removes a chosen file. */
   removeLabel: string;
   /** What to fix, from the page. Shown under the control like a field's error, unless a refused file is named there. */

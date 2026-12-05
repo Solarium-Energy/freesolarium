@@ -1037,6 +1037,10 @@ button.upload:hover {
 button.upload.is-invalid {
   border-color: var(--destructive);
 }
+/* The row of a chosen file stays inside its field: its name is cut with an ellipsis, the remove button stays on screen. */
+.file-row {
+  min-width: 0;
+}
 .file-row .file-meta {
   min-width: 0;
 }
@@ -1058,8 +1062,15 @@ html:lang(gu) .file-row span.s {
 }
 .book-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-8);
   margin-top: var(--space-12);
+}
+/* A card or a field never grows wider than its column: a long file name is cut with an ellipsis instead of
+   pushing the form past the edge of a phone's screen. */
+.book-form > *,
+.book-grid > * {
+  min-width: 0;
 }
 .book-card {
   display: grid;
@@ -1074,7 +1085,7 @@ html:lang(gu) .file-row span.s {
 }
 .book-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-5);
 }
 .book-rule {
@@ -1169,6 +1180,9 @@ html:lang(gu) .file-row span.s {
 }
 .order-page .help .bi-gu {
   font-size: 13px;
+}
+.order-page .upload b .bi-gu {
+  margin-top: 2px;
 }
 .order-page .result h1 .bi-gu {
   margin-top: var(--space-1);
@@ -1292,6 +1306,13 @@ html:lang(gu) .file-row span.s {
 .order-seg {
   justify-self: start;
 }
+/* A thumb's target: the category's two buttons and the link back home stand at least 40px high on the order page. */
+.order-seg button {
+  min-height: var(--space-10);
+}
+.order-page .book-head > .link {
+  min-height: var(--space-10);
+}
 .order-quote {
   gap: var(--space-4);
 }
@@ -1305,7 +1326,7 @@ html:lang(gu) .file-row span.s {
 }
 @media (max-width: 767px) {
   .book-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .book-card {
     padding: var(--space-6) var(--space-5);
