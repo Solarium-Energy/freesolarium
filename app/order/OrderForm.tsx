@@ -250,7 +250,8 @@ const pdfName = (name: string) => `Solarium-Order-2.18kW-${(name || "Customer").
 /* The words of the page, each in both languages. Those that Solarium's order form has are its own words. */
 const W = {
   back: { en: "Back to home", gu: "મુખ્ય પૃષ્ઠ પર પાછા જાઓ" },
-  title: { en: "Create your order", gu: "તમારો ઓર્ડર બનાવો" },
+  // "2.18 kW" never breaks across two lines: a no-break space stands between the figure and the unit.
+  title: { en: "Create your 2.18\u00a0kW Order", gu: "તમારો 2.18\u00a0kW ઓર્ડર બનાવો" },
   intro: {
     en: "Choose your system, see your quotation and send your documents on one page.",
     gu: "એક જ પેજ પર તમારી સિસ્ટમ પસંદ કરો, તમારું ક્વોટેશન જુઓ અને તમારા દસ્તાવેજો મોકલો.",
