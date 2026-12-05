@@ -20,6 +20,7 @@ import {
 import { invalidResponse, readLeadRequest, submitResponse } from "../_lib/request";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const QUESTION_KEY = /^[a-z0-9-]{2,40}$/;
 
 /**
  * The order page: a lead with its order details, the number of the quotation the order is placed on, and
@@ -62,6 +63,25 @@ export async function POST(request: Request) {
   text(orderIn, "remarks", 2000, order, errors, "order.remarks");
   // The quote number the CRM gave for the quotation of the same submit: it ties the order to that quotation.
   quoteNo(orderIn, "quote_no", order, errors, "order.quote_no");
+  // The answers to the questions of the campaign the page was opened through, only those answered (contract 1.6):
+  // a yes-no question as "Yes" or "No", a choice as the option's English words, a text up to 200 characters.
+  const answersIn = orderIn.campaign_answers;
+  if (answersIn !== undefined && answersIn !== null) {
+    if (!Array.isArray(answersIn) || answersIn.length > 3) {
+      errors["order.campaign_answers"] = "A list of at most 3 answers";
+    } else {
+      const answers: Out[] = [];
+      answersIn.forEach((entry, index) => {
+        const answer = asObject(entry);
+        const key = typeof answer.key === "string" ? answer.key.trim() : "";
+        const value = typeof answer.value === "string" ? answer.value.trim().slice(0, 200) : "";
+        if (!QUESTION_KEY.test(key)) errors[`order.campaign_answers.${index}.key`] = "Not a question of the campaign";
+        else if (!value) errors[`order.campaign_answers.${index}.value`] = "Enter an answer";
+        else answers.push({ key, value });
+      });
+      if (answers.length) order.campaign_answers = answers;
+    }
+  }
 
   const referralIn = asObject(body.referral);
   const referral: Out = {};

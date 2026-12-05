@@ -1,10 +1,12 @@
 /* The quotation PDF, browser side: wait for the fonts, load the logo, the payment QR and the pictures of the
    chosen structure height, draw each page of the quotation on its own canvas, and wrap the pictures into an
-   A4 PDF, one page each. On a page opened through a partner's link the head of page 1 also carries the
-   partner's logo and the headline of its campaign (app/lib/partners.ts). A page is a picture, so its words cannot be tapped: the areas a page marks as links
+   A4 PDF, one page each. On the order page opened through a campaign's link the head of page 1 also carries the
+   campaign's logo and the English lines of its headline (app/lib/campaign.ts); the quotation sheet of the other
+   pages takes a partner's mark from app/lib/partners.ts. A page is a picture, so its words cannot be tapped: the areas a page marks as links
    are laid over the picture as link annotations. The drawing itself is
    in pdf/quotation218.ts, built from the parts in pdf/pdfParts.ts with the values of pdf/pdfTheme.ts. */
 
+import type { CampaignMark } from "./campaign";
 import { pageSource } from "./leadClient";
 import { partnerOf } from "./partners";
 import { PAYMENT_QR_IMAGE } from "./payment";
@@ -32,10 +34,13 @@ function loadPdfFonts(): Promise<void> {
   return fontsReady;
 }
 
-/** A picture of the site, such as the logo or the payment QR, or null when it cannot be loaded. */
-function loadPicture(src: string): Promise<LogoImage | null> {
+/** A picture of the site, such as the logo or the payment QR, or null when it cannot be loaded. A picture from
+    another site (a campaign's logo on the CRM's storage) is asked for with CORS, so that drawing it leaves the
+    canvas readable; a site that does not allow that gives no picture. */
+function loadPicture(src: string, remote = false): Promise<LogoImage | null> {
   return new Promise((resolve) => {
     const image = new window.Image();
+    if (remote) image.crossOrigin = "anonymous";
     image.onload = () => resolve(image.naturalWidth > 0 ? { image, width: image.naturalWidth, height: image.naturalHeight } : null);
     image.onerror = () => resolve(null);
     image.src = src;
@@ -146,29 +151,36 @@ export function jpegDataUrlToPdfBlob(jpegDataUrl: string, imgW: number, imgH: nu
   return jpegPagesToPdfBlob([{ dataUrl: jpegDataUrl, width: imgW, height: imgH }]);
 }
 
-/** Draws the quotation and returns it as a PDF of its pages. On a page whose address carries a partner's
-    link, the head of page 1 has the partner's logo and headline; every other PDF is unchanged. */
+/** Draws the quotation and returns it as a PDF of its pages. With a mark (the order page's campaign), the head of
+    page 1 has its logo and the English lines of its headline. Without the argument, the mark of the partner whose
+    link the page's address carries, if any. Every other PDF is unchanged. */
 export async function generateQuotationPdfBlob(
   data: QuotationFormData,
   paymentMode: PaymentMode | null,
   quoteNo: string | null,
   quoteDate: string,
   /** For an order: the documents that reached Solarium, ticked on page 2. Left out for a quotation. */
-  documentsReceived?: readonly OrderDocumentKey[]
+  documentsReceived?: readonly OrderDocumentKey[],
+  /** The order page's campaign mark, or null for none. Left out: a partner's, from the page's address. */
+  mark?: CampaignMark | null
 ): Promise<Blob> {
   await loadPdfFonts();
   const visitPartner = partnerOf(pageSource());
+  const head: { logo: { src: string; remote: boolean } | null; lines: readonly string[] } | null =
+    mark !== undefined
+      ? mark && { logo: mark.logo, lines: mark.headline.en }
+      : visitPartner && { logo: { src: visitPartner.logo.src, remote: false }, lines: visitPartner.headline.en };
   const pictures = structurePicturesFor(data.structureHeight);
   const [logo, qr, partnerLogo, structureQr, ...views] = await Promise.all([
     loadPicture("/images/solarium-logo.png"),
     loadPicture(PAYMENT_QR_IMAGE),
-    visitPartner ? loadPicture(visitPartner.logo.src) : null,
+    head?.logo ? loadPicture(head.logo.src, head.logo.remote) : null,
     pictures ? loadPicture(pictures.qr) : null,
-    ...(pictures ? pictures.views.map(loadPicture) : []),
+    ...(pictures ? pictures.views.map((view) => loadPicture(view)) : []),
   ]);
   const structure = pictures ? { views, qr: structureQr, video: pictures.video } : null;
   // The PDF is in English, so it takes the English lines of the headline.
-  const partner = visitPartner ? { logo: partnerLogo, lines: visitPartner.headline.en } : null;
+  const partner = head ? { logo: partnerLogo, lines: head.lines } : null;
 
   const pages = QUOTATION_218_PAGES.map((drawPage) => {
     const canvas = document.createElement("canvas");

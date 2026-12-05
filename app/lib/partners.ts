@@ -1,8 +1,10 @@
-/* A partner that spreads the link to the order page. Its link carries a campaign source of its own
-   (`utm_source`), and a page opened through that link shows the partner's mark: its logo, the headline of the
-   campaign and the partner's line at the top of the order page, and its logo and the headline in the head of
-   the quotation and order PDFs made on it. The mark follows the page's address: the same visitor on a page of
-   the site without the partner's link sees the site's own page, and the order page then asks for a referral. */
+/* The mark of a partner the site knows, by its campaign source (`utm_source`): its logo, the headline of the
+   campaign and the line that names the partnership. Campaigns are made in Solarium's CRM, which answers the order
+   page with each campaign's form and mark (`app/lib/campaign.ts`). An entry here is the mark of the order page and
+   of its PDFs while the CRM's answer for that campaign has no headline yet, while the answer is awaited, and when
+   the CRM cannot be reached; it goes once the CRM's answer carries the partner's words and logo. The quotation
+   sheet of the other pages takes a partner's mark from here only. The mark follows the page's address: the same
+   visitor on a page of the site without the partner's link sees the site's own page. */
 
 export type Partner = {
   /** The partner's own logo: a square picture, with its own size in pixels. */

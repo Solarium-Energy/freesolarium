@@ -4,7 +4,7 @@ import { ArrowLeft, Download } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import TestModeBar from "../components/TestModeBar";
@@ -29,7 +29,15 @@ import {
   pageSource,
   type PostResult,
 } from "../lib/leadClient";
-import { partnerOf } from "../lib/partners";
+import {
+  campaignView,
+  fetchCampaign,
+  type CampaignAnswer,
+  type CampaignDocKind,
+  type CampaignMark,
+  type CampaignQuestion,
+  type DocRule,
+} from "../lib/campaign";
 import {
   DISCOM_OPTIONS,
   FLOOR_OPTIONS,
@@ -57,9 +65,11 @@ function Bi({ words, star }: { words: Words; star?: boolean }) {
     <>
       {words.en}
       {star && <span className="req"> *</span>}
-      <span className="bi-gu" lang="gu">
-        {words.gu}
-      </span>
+      {words.gu && (
+        <span className="bi-gu" lang="gu">
+          {words.gu}
+        </span>
+      )}
     </>
   );
 }
@@ -133,12 +143,13 @@ const REFERRAL_MAX = 40;
 /* The seven documents of an order, in page order: in two columns the bill stands beside the bank proof, whose
    names have to match, and the two sides of the Aadhaar card beside each other. The key is the id of the file box. `docType` is the CRM's
    kind for the file, and `tick` the line of the PDF's "Documents received" that the file counts for. The names
-   are those of Solarium's order form. Only the light bill and the bank proof are required, and only they carry a
-   star (Solarium, 5 Dec): an order can go without the other five, but the page does not call them optional, so
-   that a visitor does not skip them on that word. */
+   are those of Solarium's order form. Which are required, which are not, and which are not asked for comes from
+   the form's rules (`app/lib/campaign.ts`): on the site's own page only the light bill and the bank proof are
+   required (Solarium, 5 Dec). Only a required document carries a star: the page never calls a document optional,
+   so that a visitor does not skip it on that word. */
 type DocKey = "orderBill" | "orderBank" | "orderAadhaarFront" | "orderAadhaarBack" | "orderPan" | "orderHouse" | "orderRoof";
 
-const DOCS: Record<DocKey, { docType: string; accept: string; en: string; gu: string; tick: OrderDocumentKey; optional?: boolean }> = {
+const DOCS: Record<DocKey, { docType: CampaignDocKind; accept: string; en: string; gu: string; tick: OrderDocumentKey }> = {
   orderBill: { docType: "electricity-bill", accept: PHOTO_OR_PDF, en: "Light bill (latest)", gu: "લાઇટ બિલ (સૌથી નવું)", tick: "bill" },
   orderBank: {
     docType: "bank-proof",
@@ -147,18 +158,17 @@ const DOCS: Record<DocKey, { docType: string; accept: string; en: string; gu: st
     gu: "કેન્સલ ચેક / પાસબુક (પહેલું પાનું)",
     tick: "bank",
   },
-  orderAadhaarFront: { docType: "aadhaar-front", accept: IMAGE_TYPES, en: "Aadhaar card, front", gu: "આધાર કાર્ડ, આગળની બાજુ", tick: "aadhaar", optional: true },
-  orderAadhaarBack: { docType: "aadhaar-back", accept: IMAGE_TYPES, en: "Aadhaar card, back", gu: "આધાર કાર્ડ, પાછળની બાજુ", tick: "aadhaar", optional: true },
-  orderPan: { docType: "pan", accept: IMAGE_TYPES, en: "PAN card", gu: "પાન કાર્ડ", tick: "pan", optional: true },
+  orderAadhaarFront: { docType: "aadhaar-front", accept: IMAGE_TYPES, en: "Aadhaar card, front", gu: "આધાર કાર્ડ, આગળની બાજુ", tick: "aadhaar" },
+  orderAadhaarBack: { docType: "aadhaar-back", accept: IMAGE_TYPES, en: "Aadhaar card, back", gu: "આધાર કાર્ડ, પાછળની બાજુ", tick: "aadhaar" },
+  orderPan: { docType: "pan", accept: IMAGE_TYPES, en: "PAN card", gu: "પાન કાર્ડ", tick: "pan" },
   orderHouse: {
     docType: "house-photo",
     accept: IMAGE_TYPES,
     en: "House photo (all floors visible)",
     gu: "ઘરનો ફોટો (બધા માળ દેખાય તે રીતે)",
     tick: "house",
-    optional: true,
   },
-  orderRoof: { docType: "rooftop-photo", accept: IMAGE_TYPES, en: "Roof photo (geotagged)", gu: "છતનો ફોટો (જીઓટેગ સાથે)", tick: "roof", optional: true },
+  orderRoof: { docType: "rooftop-photo", accept: IMAGE_TYPES, en: "Roof photo (geotagged)", gu: "છતનો ફોટો (જીઓટેગ સાથે)", tick: "roof" },
 };
 const DOC_KEYS = Object.keys(DOCS) as DocKey[];
 
@@ -183,7 +193,11 @@ type FieldKey =
   | "orderEmail"
   | DocKey
   | "orderReferralName"
-  | "orderReferralNumber";
+  | "orderReferralNumber"
+  | QuestionKey;
+/** The field of a campaign's question: its id on the page. */
+type QuestionKey = `orderQ-${string}`;
+const questionField = (question: CampaignQuestion): QuestionKey => `orderQ-${question.key}`;
 type FieldErrors = Partial<Record<FieldKey, string>>;
 type UploadedDoc = { doc_type: string; path: string; file_name: string };
 type SubmitError = { kind: "general" | "rate"; detail?: string };
@@ -196,11 +210,12 @@ type Result = {
   devSkipped: boolean;
   testOk: boolean;
   /** What the order's PDF is made from, and the PDF itself when it was made during the submit. */
-  pdf: { data: QuotationFormData; paymentMode: PaymentMode; received: OrderDocumentKey[]; blob: Blob | null };
+  pdf: { data: QuotationFormData; paymentMode: PaymentMode; received: OrderDocumentKey[]; mark: CampaignMark | null; blob: Blob | null };
 };
 
-/* The fields in page order, and the element that takes the focus for each. */
-const FIELD_ORDER: FieldKey[] = [
+/* The fields in page order, with the campaign's questions after the email address, and the element that takes
+   the focus for each. */
+const fieldOrder = (questions: CampaignQuestion[]): FieldKey[] => [
   "orderDiscom",
   "orderPayment",
   "orderName",
@@ -208,6 +223,7 @@ const FIELD_ORDER: FieldKey[] = [
   "orderPincode",
   "orderVillage",
   "orderEmail",
+  ...questions.map(questionField),
   ...DOC_KEYS,
   "orderReferralName",
   "orderReferralNumber",
@@ -218,8 +234,14 @@ const VILLAGE_MAX = 80;
 const EMAIL_MAX = 200;
 const focusId = (key: FieldKey) => (key === "orderPayment" ? "order-pay-title" : key in DOCS ? `${key}-zone` : key);
 
-/** The control that shows the error of a contract field path. */
-function fieldOf(path: string): FieldKey | null {
+/** The control that shows the error of a contract field path. `answered` are the questions whose answers were
+    sent, in the order of `order.campaign_answers`. */
+function fieldOf(path: string, answered: CampaignQuestion[]): FieldKey | null {
+  const answer = /^order\.campaign_answers\.(\d+)/.exec(path);
+  if (answer) {
+    const question = answered[Number(answer[1])];
+    return question ? questionField(question) : null;
+  }
   if (path === "customer.name") return "orderName";
   if (path === "customer.phone") return "orderPhone";
   if (path === "customer.pincode") return "orderPincode";
@@ -252,8 +274,8 @@ function referralFromLink() {
 }
 
 /** Scrolls the first field with an error to the middle of the screen and focuses it. */
-function showFirst(errors: FieldErrors) {
-  const first = FIELD_ORDER.find((key) => errors[key]);
+function showFirst(errors: FieldErrors, questions: CampaignQuestion[]) {
+  const first = fieldOrder(questions).find((key) => errors[key]);
   if (!first) return;
   // A chosen file shows its row instead of the zone: then its label is scrolled to.
   const element = document.getElementById(focusId(first)) ?? document.getElementById(`${first}-label`);
@@ -311,12 +333,23 @@ const W = {
   village: { en: "City/Village name", gu: "શહેર/ગામનું નામ" },
   villageError: { en: "Enter the name of your city or village", gu: "તમારા શહેર અથવા ગામનું નામ દાખલ કરો" },
   email: { en: "Customer email ID (optional)", gu: "ગ્રાહકનું ઇમેઇલ આઈડી (વૈકલ્પિક)" },
+  // A campaign may ask for the email address. Then it is not called optional, and it carries a star.
+  emailRequired: { en: "Customer email ID", gu: "ગ્રાહકનું ઇમેઇલ આઈડી" },
   emailError: { en: "Enter a valid email address", gu: "સાચું ઇમેઇલ આઈડી દાખલ કરો" },
   documents: { en: "Your documents", gu: "તમારા દસ્તાવેજો" },
   documentsNote: {
     en: "Clear photos, up to 10 MB each. The light bill should be from the last 3 months. The bank account should be in the same name as your light bill.",
     gu: "સ્પષ્ટ ફોટા, દરેક 10 MB સુધી. લાઇટ બિલ છેલ્લા 3 મહિનાની અંદરનું હોવું જોઈએ. બેંક ખાતું તમારા લાઇટ બિલમાં છે તે જ નામે હોવું જોઈએ.",
   },
+  // The same note where a campaign does not ask for the bank proof.
+  documentsNoteNoBank: {
+    en: "Clear photos, up to 10 MB each. The light bill should be from the last 3 months.",
+    gu: "સ્પષ્ટ ફોટા, દરેક 10 MB સુધી. લાઇટ બિલ છેલ્લા 3 મહિનાની અંદરનું હોવું જોઈએ.",
+  },
+  yes: { en: "Yes", gu: "હા" },
+  no: { en: "No", gu: "ના" },
+  answerError: { en: "Answer this question", gu: "આ પ્રશ્નનો જવાબ આપો" },
+  chooseError: { en: "Choose an answer", gu: "એક જવાબ પસંદ કરો" },
   referral: { en: "Referral", gu: "રેફરલ" },
   referralNote: {
     en: "If someone referred you to Solarium, such as a Solarium partner or a Solar Mitra, add their name and number.",
@@ -365,13 +398,33 @@ export default function OrderForm() {
   const [downloading, setDownloading] = useState(false);
   const [website, setWebsite] = useState("");
   const referralLinked = useSyncExternalStore(subscribe, referralFromLink, () => "");
-  // The mark of a partner, on a page opened through that partner's link. Nobody else sees it.
-  const partner = partnerOf(useSyncExternalStore(subscribe, pageSource, () => ""));
-  // The referral, asked for at the end of the page except through a partner's link. The number starts as the
+  // The campaign source of the page's address (`utm_source`), and the CRM's answer for it, null while awaited.
+  const source = useSyncExternalStore(subscribe, pageSource, () => "");
+  const [campaign, setCampaign] = useState<{ source: string; answer: CampaignAnswer } | null>(null);
+  useEffect(() => {
+    if (!source) return;
+    let current = true;
+    void fetchCampaign(source).then((answer) => {
+      if (current) setCampaign({ source, answer });
+    });
+    return () => {
+      current = false;
+    };
+  }, [source]);
+  // What the form asks for, and the mark at the top of the page: the site's own page, unless the address carries
+  // a campaign (`app/lib/campaign.ts`). Nobody else sees a campaign's mark.
+  const { form, mark } = campaignView(source, campaign?.source === source ? campaign.answer : null);
+  const docRule = (key: DocKey): DocRule => form.documents[DOCS[key].docType];
+  const shownDocs = DOC_KEYS.filter((key) => docRule(key) !== "hidden");
+  // The answers to the campaign's questions, by the question's key: what is sent (yes-no as "Yes" or "No", a
+  // choice as its English words).
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  // The referral, asked for at the end of the page unless the campaign leaves it out. The number starts as the
   // one the link carries (`?ref=`), until the visitor types.
+  const askReferral = form.referral === "optional";
   const [referralName, setReferralName] = useState("");
   const [referralTyped, setReferralTyped] = useState<string | null>(null);
-  const referral = partner ? referralLinked : (referralTyped ?? referralLinked);
+  const referral = askReferral ? (referralTyped ?? referralLinked) : referralLinked;
 
   // What is kept for a retry, so that nothing reaches the CRM twice: the quotation that was sent and its
   // number, the order's submission id while the chosen files stay the same, the files that arrived, the PDF.
@@ -380,6 +433,8 @@ export default function OrderForm() {
   const uploadedRef = useRef<Partial<Record<DocKey, UploadedDoc>>>({});
   const lastFilesRef = useRef<FileState | null>(null);
   const pdfRef = useRef<{ key: string; blob: Blob; doc: UploadedDoc | null } | null>(null);
+  // The questions whose answers the last order carried, in their order there: for the CRM's field errors.
+  const answeredRef = useRef<CampaignQuestion[]>([]);
 
   const submitting = phase !== null;
   const calc = computeQuotationNumbers(floor, structureHeight, discom, category);
@@ -395,14 +450,22 @@ export default function OrderForm() {
     if (name.trim().length < 2) next.orderName = both(W.nameError);
     if (cleanPhone(phone).length !== 10) next.orderPhone = both(W.phoneError);
     if (!PINCODE_PATTERN.test(pincode)) next.orderPincode = both(W.pincodeError);
-    if (village.trim().length < 2) next.orderVillage = both(W.villageError);
-    // The email address may be left out. One that is given has to be an address.
-    if (email.trim() && !EMAIL_PATTERN.test(email.trim())) next.orderEmail = both(W.emailError);
-    for (const key of DOC_KEYS) {
-      if (!files[key] && !DOCS[key].optional) next[key] = both(DOCS[key].accept === PHOTO_OR_PDF ? W.photoOrPdf : W.photo);
+    if (form.cityVillage === "required" && village.trim().length < 2) next.orderVillage = both(W.villageError);
+    // The email address may be left out unless a campaign asks for it. One that is given has to be an address.
+    if (form.email !== "hidden") {
+      const typed = email.trim();
+      if (typed ? !EMAIL_PATTERN.test(typed) : form.email === "required") next.orderEmail = both(W.emailError);
+    }
+    for (const question of form.questions) {
+      if (question.required && !(answers[question.key] ?? "").trim()) {
+        next[questionField(question)] = both(question.type === "text" ? W.answerError : W.chooseError);
+      }
+    }
+    for (const key of shownDocs) {
+      if (!files[key] && docRule(key) === "required") next[key] = both(DOCS[key].accept === PHOTO_OR_PDF ? W.photoOrPdf : W.photo);
     }
     setErrors(next);
-    showFirst(next);
+    showFirst(next, form.questions);
     return Object.keys(next).length === 0;
   }
 
@@ -415,13 +478,13 @@ export default function OrderForm() {
     const next: FieldErrors = {};
     let unmatched = !fields || Object.keys(fields).length === 0;
     for (const [path, text] of Object.entries(fields ?? {})) {
-      const key = fieldOf(path);
+      const key = fieldOf(path, answeredRef.current);
       if (key) next[key] = next[key] ?? String(text);
       else unmatched = true;
     }
     if (Object.keys(next).length) {
       setErrors(next);
-      showFirst(next);
+      showFirst(next, form.questions);
     }
     if (unmatched) setSubmitError({ kind: "general", detail: message });
   }
@@ -560,7 +623,8 @@ export default function OrderForm() {
       lastFilesRef.current = files;
       const orderId = orderIdRef.current;
 
-      const pending = DOC_KEYS.filter((key) => files[key] && !uploadedRef.current[key]);
+      // Only the documents the page asks for: a file chosen for one that a campaign's answer hid is not sent.
+      const pending = shownDocs.filter((key) => files[key] && !uploadedRef.current[key]);
       if (pending.length) {
         setPhase({ step: "upload", current: 1, total: pending.length });
         const items = pending.map((key) => {
@@ -579,7 +643,7 @@ export default function OrderForm() {
           });
           if (Object.keys(next).length) {
             setErrors(next);
-            showFirst(next);
+            showFirst(next, form.questions);
           } else {
             showInvalid(refused);
           }
@@ -594,7 +658,7 @@ export default function OrderForm() {
       }
       const arrived = DOC_KEYS.filter((key) => uploadedRef.current[key]);
       // A document that was chosen and did not arrive. One that was left out (the PAN card) is not among them.
-      const missing = DOC_KEYS.filter((key) => files[key] && !uploadedRef.current[key]);
+      const missing = shownDocs.filter((key) => files[key] && !uploadedRef.current[key]);
       // The Aadhaar card counts when both of its sides arrived.
       const bothSides = Boolean(uploadedRef.current.orderAadhaarFront && uploadedRef.current.orderAadhaarBack);
       const received = [...new Set(arrived.map((key) => DOCS[key].tick))].filter((tick) => tick !== "aadhaar" || bothSides);
@@ -604,11 +668,11 @@ export default function OrderForm() {
             order still goes. */
       setPhase({ step: "pdf" });
       const data: QuotationFormData = { category, floor, structureHeight, discom, name: name.trim(), mobile: cleanPhone(phone), pincode };
-      const pdfKey = JSON.stringify([quoteKey, sent.quoteNo, received]);
+      const pdfKey = JSON.stringify([quoteKey, sent.quoteNo, received, mark]);
       if (pdfRef.current?.key !== pdfKey) {
         pdfRef.current = null;
         try {
-          const blob = await generateQuotationPdfBlob(data, paymentMode, sent.quoteNo, quotationDate(), received);
+          const blob = await generateQuotationPdfBlob(data, paymentMode, sent.quoteNo, quotationDate(), received, mark);
           pdfRef.current = { key: pdfKey, blob, doc: null };
         } catch {
           pdfRef.current = null;
@@ -627,20 +691,26 @@ export default function OrderForm() {
       const referralDigits = cleanPhone(referral);
       const documents = arrived.flatMap((key) => uploadedRef.current[key] ?? []);
       if (pdf?.doc) documents.push(pdf.doc);
+      // The answers to the campaign's questions, only those the visitor answered.
+      const answered = form.questions.filter((question) => (answers[question.key] ?? "").trim());
+      answeredRef.current = answered;
       const answer = await postJson("/api/order", {
         submission_id: orderId,
         // The village goes as the customer's address. No city: the CRM reads `city` as the district and takes it,
         // with the state, from the PIN code.
-        customer: { name: data.name, phone: data.mobile, pincode, address: village.trim(), email: email.trim() },
+        customer: { name: data.name, phone: data.mobile, pincode, address: village.trim(), email: form.email === "hidden" ? "" : email.trim() },
         order: {
           discom: DISCOMS.find((option) => option.label === discom)?.crm,
           project_type: "Residential",
           // The page asks no loan question: a loan mode is a yes, paying without a loan a no.
           loan_interest: paymentMode === "cash" ? "No" : "Yes",
           quote_no: sent.quoteNo ?? undefined,
+          campaign_answers: answered.length
+            ? answered.map((question) => ({ key: question.key, value: answers[question.key].trim().slice(0, 200) }))
+            : undefined,
         },
         referral: {
-          name: partner ? "" : referralName.trim(),
+          name: askReferral ? referralName.trim() : "",
           code: referral.trim(),
           phone: referralDigits.length === 10 ? referralDigits : "",
         },
@@ -659,7 +729,7 @@ export default function OrderForm() {
         missing,
         devSkipped: sent.skipped || answer.body?.status === "skipped",
         testOk: answer.body?.status === "test-ok",
-        pdf: { data, paymentMode, received, blob: pdf?.blob ?? null },
+        pdf: { data, paymentMode, received, mark, blob: pdf?.blob ?? null },
       });
       // A new order gets a new quotation and a new submission id.
       quoteRef.current = null;
@@ -679,8 +749,8 @@ export default function OrderForm() {
   async function downloadPdf(order: Result) {
     setDownloading(true);
     try {
-      const { data, paymentMode: mode, received, blob } = order.pdf;
-      saveBlob(blob ?? (await generateQuotationPdfBlob(data, mode, order.quoteNo, quotationDate(), received)), pdfName(data.name));
+      const { data, paymentMode: mode, received, mark: pdfMark, blob } = order.pdf;
+      saveBlob(blob ?? (await generateQuotationPdfBlob(data, mode, order.quoteNo, quotationDate(), received, pdfMark)), pdfName(data.name));
     } finally {
       setDownloading(false);
     }
@@ -799,26 +869,35 @@ export default function OrderForm() {
                 <ArrowLeft className="ico" aria-hidden="true" />
                 {both(W.back)}
               </Link>
-              {partner && (
+              {mark && (
                 <div className="order-partner">
-                  <Image
-                    src={partner.logo.src}
-                    alt={both(partner.logo.alt)}
-                    width={partner.logo.width}
-                    height={partner.logo.height}
-                    sizes="88px"
-                    priority
-                  />
+                  {/* A logo from the CRM's storage is shown as it is, and asked for as the PDF asks for it. */}
+                  {mark.logo && (
+                    <Image
+                      src={mark.logo.src}
+                      alt={mark.logo.alt}
+                      width={mark.logo.width}
+                      height={mark.logo.height}
+                      sizes="88px"
+                      unoptimized={mark.logo.remote}
+                      crossOrigin={mark.logo.remote ? "anonymous" : undefined}
+                      priority
+                    />
+                  )}
                   <div>
                     <p className="order-partner-headline">
-                      {partner.headline.en.join(" ")}
-                      <span className="bi-gu" lang="gu">
-                        {partner.headline.gu.join(" ")}
-                      </span>
+                      {mark.headline.en.join(" ")}
+                      {mark.headline.gu.length > 0 && (
+                        <span className="bi-gu" lang="gu">
+                          {mark.headline.gu.join(" ")}
+                        </span>
+                      )}
                     </p>
-                    <p className="order-partner-line">
-                      <Bi words={partner.line} />
-                    </p>
+                    {(mark.line.en || mark.line.gu) && (
+                      <p className="order-partner-line">
+                        <Bi words={mark.line} />
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
@@ -1024,12 +1103,12 @@ export default function OrderForm() {
                       }}
                     />
                   </Field>
-                  <Field id="orderVillage" label={<Bi words={W.village} star />} error={errors.orderVillage}>
+                  <Field id="orderVillage" label={<Bi words={W.village} star={form.cityVillage === "required"} />} error={errors.orderVillage}>
                     <Input
                       id="orderVillage"
                       type="text"
                       large
-                      required
+                      required={form.cityVillage === "required"}
                       autoComplete="address-level2"
                       maxLength={VILLAGE_MAX}
                       invalid={Boolean(errors.orderVillage)}
@@ -1041,24 +1120,77 @@ export default function OrderForm() {
                       }}
                     />
                   </Field>
-                  <Field id="orderEmail" label={<Bi words={W.email} />} error={errors.orderEmail}>
-                    <Input
+                  {form.email !== "hidden" && (
+                    <Field
                       id="orderEmail"
-                      type="email"
-                      large
-                      inputMode="email"
-                      autoComplete="email"
-                      maxLength={EMAIL_MAX}
-                      invalid={Boolean(errors.orderEmail)}
-                      aria-describedby={errors.orderEmail ? "orderEmail-error" : undefined}
-                      value={email}
-                      onChange={(e) => {
-                        setEmail(e.target.value);
-                        clearError("orderEmail");
-                      }}
-                    />
-                  </Field>
+                      label={<Bi words={form.email === "required" ? W.emailRequired : W.email} star={form.email === "required"} />}
+                      error={errors.orderEmail}
+                    >
+                      <Input
+                        id="orderEmail"
+                        type="email"
+                        large
+                        required={form.email === "required"}
+                        inputMode="email"
+                        autoComplete="email"
+                        maxLength={EMAIL_MAX}
+                        invalid={Boolean(errors.orderEmail)}
+                        aria-describedby={errors.orderEmail ? "orderEmail-error" : undefined}
+                        value={email}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          clearError("orderEmail");
+                        }}
+                      />
+                    </Field>
+                  )}
                 </div>
+
+                {/* A campaign's own questions, up to three. */}
+                {form.questions.map((question) => {
+                  const id = questionField(question);
+                  const value = answers[question.key] ?? "";
+                  const answer = (next: string) => {
+                    setAnswers((current) => ({ ...current, [question.key]: next }));
+                    clearError(id);
+                  };
+                  const choices = question.type === "yes-no" ? [W.yes, W.no] : question.options;
+                  return (
+                    <Field key={id} id={id} label={<Bi words={question.label} star={question.required} />} error={errors[id]}>
+                      {question.type === "text" ? (
+                        <Input
+                          id={id}
+                          type="text"
+                          large
+                          required={question.required}
+                          autoComplete="off"
+                          maxLength={200}
+                          invalid={Boolean(errors[id])}
+                          aria-describedby={errors[id] ? `${id}-error` : undefined}
+                          value={value}
+                          onChange={(e) => answer(e.target.value)}
+                        />
+                      ) : (
+                        <Select
+                          id={id}
+                          large
+                          required={question.required}
+                          invalid={Boolean(errors[id])}
+                          aria-describedby={errors[id] ? `${id}-error` : undefined}
+                          value={value}
+                          onChange={(e) => answer(e.target.value)}
+                        >
+                          <option value="">{both(W.select)}</option>
+                          {choices.map((choice, index) => (
+                            <option key={`${index}-${choice.en}`} value={choice.en}>
+                              {choice.gu ? both(choice) : choice.en}
+                            </option>
+                          ))}
+                        </Select>
+                      )}
+                    </Field>
+                  );
+                })}
               </div>
 
               {/* ══ 3. The documents ══ */}
@@ -1069,16 +1201,16 @@ export default function OrderForm() {
                     <Bi words={W.documents} />
                   </h2>
                   <p className="muted">
-                    <Bi words={W.documentsNote} />
+                    <Bi words={docRule("orderBank") === "hidden" ? W.documentsNoteNoBank : W.documentsNote} />
                   </p>
                 </div>
 
                 <div className="book-grid">
-                  {DOC_KEYS.map((key) => (
+                  {shownDocs.map((key) => (
                     <FileUpload
                       key={key}
                       id={key}
-                      label={<Bi words={DOCS[key]} star={!DOCS[key].optional} />}
+                      label={<Bi words={DOCS[key]} star={docRule(key) === "required"} />}
                       hint={hintOf(key)}
                       accept={DOCS[key].accept}
                       value={files[key]}
@@ -1102,8 +1234,8 @@ export default function OrderForm() {
                 </p>
               </div>
 
-              {/* ══ 4. The referral, optional. Not through a partner's link: the partner is the referral there. ══ */}
-              {!partner && (
+              {/* ══ 4. The referral, optional. Not where a campaign leaves it out: the partner is the referral there. ══ */}
+              {askReferral && (
                 <div className="card book-card">
                   <div className="book-card-head">
                     <div className="eyebrow">Step 4 · પગલું ૪</div>
