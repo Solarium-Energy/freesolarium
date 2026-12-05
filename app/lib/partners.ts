@@ -1,8 +1,8 @@
 /* A partner that spreads the link to the order page. Its link carries a campaign source of its own
-   (`utm_source`), and a visitor who comes through that link sees the partner's mark: its logo, the headline of
-   the campaign and the partner's line at the top of the order page, and its logo and the headline in the head
-   of the quotation and order PDFs that visitor downloads. The mark stands nowhere else on the site, and no
-   other visitor sees it. */
+   (`utm_source`), and a page opened through that link shows the partner's mark: its logo, the headline of the
+   campaign and the partner's line at the top of the order page, and its logo and the headline in the head of
+   the quotation and order PDFs made on it. The mark follows the page's address: the same visitor on a page of
+   the site without the partner's link sees the site's own page, and the order page then asks for a referral. */
 
 export type Partner = {
   /** The partner's own logo: a square picture, with its own size in pixels. */

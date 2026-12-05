@@ -1,11 +1,11 @@
 /* The quotation PDF, browser side: wait for the fonts, load the logo, the payment QR and the pictures of the
    chosen structure height, draw each page of the quotation on its own canvas, and wrap the pictures into an
-   A4 PDF, one page each. For a visitor who came through a partner's link the head of page 1 also carries
-   the partner's logo and the headline of its campaign (app/lib/partners.ts). A page is a picture, so its words cannot be tapped: the areas a page marks as links
+   A4 PDF, one page each. On a page opened through a partner's link the head of page 1 also carries the
+   partner's logo and the headline of its campaign (app/lib/partners.ts). A page is a picture, so its words cannot be tapped: the areas a page marks as links
    are laid over the picture as link annotations. The drawing itself is
    in pdf/quotation218.ts, built from the parts in pdf/pdfParts.ts with the values of pdf/pdfTheme.ts. */
 
-import { visitSource } from "./leadClient";
+import { pageSource } from "./leadClient";
 import { partnerOf } from "./partners";
 import { PAYMENT_QR_IMAGE } from "./payment";
 import { QUOTATION_218_PAGES } from "./pdf/quotation218";
@@ -146,8 +146,8 @@ export function jpegDataUrlToPdfBlob(jpegDataUrl: string, imgW: number, imgH: nu
   return jpegPagesToPdfBlob([{ dataUrl: jpegDataUrl, width: imgW, height: imgH }]);
 }
 
-/** Draws the quotation and returns it as a PDF of its pages. A visitor who came through a partner's link
-    gets the partner's logo and headline in the head of page 1; the PDF of everybody else is unchanged. */
+/** Draws the quotation and returns it as a PDF of its pages. On a page whose address carries a partner's
+    link, the head of page 1 has the partner's logo and headline; every other PDF is unchanged. */
 export async function generateQuotationPdfBlob(
   data: QuotationFormData,
   paymentMode: PaymentMode | null,
@@ -157,7 +157,7 @@ export async function generateQuotationPdfBlob(
   documentsReceived?: readonly OrderDocumentKey[]
 ): Promise<Blob> {
   await loadPdfFonts();
-  const visitPartner = partnerOf(visitSource());
+  const visitPartner = partnerOf(pageSource());
   const pictures = structurePicturesFor(data.structureHeight);
   const [logo, qr, partnerLogo, structureQr, ...views] = await Promise.all([
     loadPicture("/images/solarium-logo.png"),

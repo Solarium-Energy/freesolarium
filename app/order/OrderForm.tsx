@@ -3,6 +3,7 @@
 import { ArrowLeft, Download } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useRef, useState, useSyncExternalStore } from "react";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
@@ -25,7 +26,7 @@ import {
   postJson,
   rememberedVisitorPhone,
   rememberedVisitorPincode,
-  visitSource,
+  pageSource,
   type PostResult,
 } from "../lib/leadClient";
 import { partnerOf } from "../lib/partners";
@@ -132,8 +133,9 @@ const REFERRAL_MAX = 40;
 /* The seven documents of an order, in page order: in two columns the bill stands beside the bank proof, whose
    names have to match, and the two sides of the Aadhaar card beside each other. The key is the id of the file box. `docType` is the CRM's
    kind for the file, and `tick` the line of the PDF's "Documents received" that the file counts for. The names
-   are those of Solarium's order form. Only the light bill and the bank proof are required (Solarium, 5 Dec): an
-   order can go without the other five, and their boxes say "(optional)". */
+   are those of Solarium's order form. Only the light bill and the bank proof are required, and only they carry a
+   star (Solarium, 5 Dec): an order can go without the other five, but the page does not call them optional, so
+   that a visitor does not skip them on that word. */
 type DocKey = "orderBill" | "orderBank" | "orderAadhaarFront" | "orderAadhaarBack" | "orderPan" | "orderHouse" | "orderRoof";
 
 const DOCS: Record<DocKey, { docType: string; accept: string; en: string; gu: string; tick: OrderDocumentKey; optional?: boolean }> = {
@@ -171,7 +173,17 @@ const NO_FILES: FileState = {
   orderRoof: null,
 };
 
-type FieldKey = "orderDiscom" | "orderPayment" | "orderName" | "orderPhone" | "orderPincode" | "orderVillage" | "orderEmail" | DocKey;
+type FieldKey =
+  | "orderDiscom"
+  | "orderPayment"
+  | "orderName"
+  | "orderPhone"
+  | "orderPincode"
+  | "orderVillage"
+  | "orderEmail"
+  | DocKey
+  | "orderReferralName"
+  | "orderReferralNumber";
 type FieldErrors = Partial<Record<FieldKey, string>>;
 type UploadedDoc = { doc_type: string; path: string; file_name: string };
 type SubmitError = { kind: "general" | "rate"; detail?: string };
@@ -188,7 +200,19 @@ type Result = {
 };
 
 /* The fields in page order, and the element that takes the focus for each. */
-const FIELD_ORDER: FieldKey[] = ["orderDiscom", "orderPayment", "orderName", "orderPhone", "orderPincode", "orderVillage", "orderEmail", ...DOC_KEYS];
+const FIELD_ORDER: FieldKey[] = [
+  "orderDiscom",
+  "orderPayment",
+  "orderName",
+  "orderPhone",
+  "orderPincode",
+  "orderVillage",
+  "orderEmail",
+  ...DOC_KEYS,
+  "orderReferralName",
+  "orderReferralNumber",
+];
+const REFERRAL_NAME_MAX = 120;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const VILLAGE_MAX = 80;
 const EMAIL_MAX = 200;
@@ -202,6 +226,8 @@ function fieldOf(path: string): FieldKey | null {
   // The village goes to the CRM as the customer's address.
   if (path === "customer.address") return "orderVillage";
   if (path === "customer.email") return "orderEmail";
+  if (path === "referral.name") return "orderReferralName";
+  if (path === "referral.code" || path === "referral.phone") return "orderReferralNumber";
   if (path === "quotation.discom" || path === "order.discom") return "orderDiscom";
   if (path === "quotation.payment_mode") return "orderPayment";
   return null;
@@ -219,7 +245,7 @@ function spacedPhone(digits: string) {
   return `${digits.slice(0, 5)} ${digits.slice(5)}`;
 }
 
-/* A referral number from the link (`?ref=`) and the visit's campaign source, read like test mode is read. */
+/* A referral number from the link (`?ref=`) and the campaign source of the page's address, read like test mode is read. */
 const subscribe = () => () => {};
 function referralFromLink() {
   return (new URLSearchParams(window.location.search).get("ref") ?? "").trim().slice(0, REFERRAL_MAX);
@@ -282,15 +308,23 @@ const W = {
   pincode: { en: "PIN code", gu: "પિનકોડ" },
   pincodeHelp: { en: "As per your current light bill.", gu: "હાલના લાઇટ બિલમાં છે તે પ્રમાણે." },
   pincodeError: { en: "Enter all 6 digits of your PIN code", gu: "તમારા પિનકોડના બધા 6 અંક દાખલ કરો" },
-  village: { en: "Village name", gu: "ગામનું નામ" },
-  villageError: { en: "Enter the name of your village", gu: "તમારા ગામનું નામ દાખલ કરો" },
+  village: { en: "City/Village name", gu: "શહેર/ગામનું નામ" },
+  villageError: { en: "Enter the name of your city or village", gu: "તમારા શહેર અથવા ગામનું નામ દાખલ કરો" },
   email: { en: "Customer email ID (optional)", gu: "ગ્રાહકનું ઇમેઇલ આઈડી (વૈકલ્પિક)" },
   emailError: { en: "Enter a valid email address", gu: "સાચું ઇમેઇલ આઈડી દાખલ કરો" },
   documents: { en: "Your documents", gu: "તમારા દસ્તાવેજો" },
   documentsNote: {
-    en: "Clear photos, up to 10 MB each. The light bill and the cancelled cheque or passbook are required; the other documents are optional. The light bill should be from the last 3 months. The bank account should be in the same name as your light bill.",
-    gu: "સ્પષ્ટ ફોટા, દરેક 10 MB સુધી. લાઇટ બિલ અને કેન્સલ ચેક / પાસબુક જરૂરી છે; બાકીના દસ્તાવેજો વૈકલ્પિક છે. લાઇટ બિલ છેલ્લા 3 મહિનાની અંદરનું હોવું જોઈએ. બેંક ખાતું તમારા લાઇટ બિલમાં છે તે જ નામે હોવું જોઈએ.",
+    en: "Clear photos, up to 10 MB each. The light bill should be from the last 3 months. The bank account should be in the same name as your light bill.",
+    gu: "સ્પષ્ટ ફોટા, દરેક 10 MB સુધી. લાઇટ બિલ છેલ્લા 3 મહિનાની અંદરનું હોવું જોઈએ. બેંક ખાતું તમારા લાઇટ બિલમાં છે તે જ નામે હોવું જોઈએ.",
   },
+  referral: { en: "Referral", gu: "રેફરલ" },
+  referralNote: {
+    en: "If someone referred you to Solarium, such as a Solarium partner or a Solar Mitra, add their name and number.",
+    gu: "જો કોઈએ તમને સોલેરિયમ વિશે કહ્યું હોય, જેમ કે સોલેરિયમ પાર્ટનર અથવા સોલર મિત્ર, તો તેમનું નામ અને નંબર ઉમેરો.",
+  },
+  referralName: { en: "Referral name", gu: "રેફરલ આપનારનું નામ" },
+  referralNumber: { en: "Referral number", gu: "રેફરલ નંબર" },
+  referralNumberHelp: { en: "Their mobile number or Solarium code.", gu: "તેમનો મોબાઇલ નંબર અથવા સોલેરિયમ કોડ." },
   photoOrPdf: { en: "Add a photo or PDF", gu: "ફોટો અથવા PDF ઉમેરો" },
   photo: { en: "Add a photo", gu: "ફોટો ઉમેરો" },
   upload: { en: "Click to upload", gu: "અપલોડ કરવા ક્લિક કરો" },
@@ -330,9 +364,14 @@ export default function OrderForm() {
   const [result, setResult] = useState<Result | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [website, setWebsite] = useState("");
-  const referral = useSyncExternalStore(subscribe, referralFromLink, () => "");
-  // The mark of a partner, for a visitor who came through that partner's link. Nobody else sees it.
-  const partner = partnerOf(useSyncExternalStore(subscribe, visitSource, () => ""));
+  const referralLinked = useSyncExternalStore(subscribe, referralFromLink, () => "");
+  // The mark of a partner, on a page opened through that partner's link. Nobody else sees it.
+  const partner = partnerOf(useSyncExternalStore(subscribe, pageSource, () => ""));
+  // The referral, asked for at the end of the page except through a partner's link. The number starts as the
+  // one the link carries (`?ref=`), until the visitor types.
+  const [referralName, setReferralName] = useState("");
+  const [referralTyped, setReferralTyped] = useState<string | null>(null);
+  const referral = partner ? referralLinked : (referralTyped ?? referralLinked);
 
   // What is kept for a retry, so that nothing reaches the CRM twice: the quotation that was sent and its
   // number, the order's submission id while the chosen files stay the same, the files that arrived, the PDF.
@@ -600,7 +639,11 @@ export default function OrderForm() {
           loan_interest: paymentMode === "cash" ? "No" : "Yes",
           quote_no: sent.quoteNo ?? undefined,
         },
-        referral: { code: referral, phone: referralDigits.length === 10 ? referralDigits : "" },
+        referral: {
+          name: partner ? "" : referralName.trim(),
+          code: referral.trim(),
+          phone: referralDigits.length === 10 ? referralDigits : "",
+        },
         documents,
         meta: { ...buildMeta(), language: isGu ? "gu" : "en" },
         website,
@@ -1035,13 +1078,7 @@ export default function OrderForm() {
                     <FileUpload
                       key={key}
                       id={key}
-                      label={
-                        DOCS[key].optional ? (
-                          <Bi words={{ en: `${DOCS[key].en} (optional)`, gu: `${DOCS[key].gu} (વૈકલ્પિક)` }} />
-                        ) : (
-                          <Bi words={DOCS[key]} star />
-                        )
-                      }
+                      label={<Bi words={DOCS[key]} star={!DOCS[key].optional} />}
                       hint={hintOf(key)}
                       accept={DOCS[key].accept}
                       value={files[key]}
@@ -1064,6 +1101,62 @@ export default function OrderForm() {
                   </span>
                 </p>
               </div>
+
+              {/* ══ 4. The referral, optional. Not through a partner's link: the partner is the referral there. ══ */}
+              {!partner && (
+                <div className="card book-card">
+                  <div className="book-card-head">
+                    <div className="eyebrow">Step 4 · પગલું ૪</div>
+                    <h2 className="t-display-6">
+                      <Bi words={W.referral} />
+                    </h2>
+                    <p className="muted">
+                      <Bi words={W.referralNote} />
+                    </p>
+                  </div>
+                  <div className="book-grid">
+                    <Field id="orderReferralName" label={<Bi words={W.referralName} />} error={errors.orderReferralName}>
+                      <Input
+                        id="orderReferralName"
+                        type="text"
+                        large
+                        autoComplete="off"
+                        maxLength={REFERRAL_NAME_MAX}
+                        invalid={Boolean(errors.orderReferralName)}
+                        aria-describedby={errors.orderReferralName ? "orderReferralName-error" : undefined}
+                        value={referralName}
+                        onChange={(e) => {
+                          setReferralName(e.target.value);
+                          clearError("orderReferralName");
+                        }}
+                      />
+                    </Field>
+                    <Field
+                      id="orderReferralNumber"
+                      label={<Bi words={W.referralNumber} />}
+                      help={<Bi words={W.referralNumberHelp} />}
+                      error={errors.orderReferralNumber}
+                    >
+                      <Input
+                        id="orderReferralNumber"
+                        type="text"
+                        large
+                        autoComplete="off"
+                        maxLength={REFERRAL_MAX}
+                        invalid={Boolean(errors.orderReferralNumber)}
+                        aria-describedby={["orderReferralNumber-help", errors.orderReferralNumber ? "orderReferralNumber-error" : null]
+                          .filter(Boolean)
+                          .join(" ")}
+                        value={referral}
+                        onChange={(e) => {
+                          setReferralTyped(e.target.value);
+                          clearError("orderReferralNumber");
+                        }}
+                      />
+                    </Field>
+                  </div>
+                </div>
+              )}
 
               {submitError && (
                 <Alert meaning="negative" role="alert">
@@ -1106,4 +1199,14 @@ export default function OrderForm() {
       <Footer />
     </>
   );
+}
+
+/**
+ * The order page as the address asks for it. A link inside the site can lead from one address of the page to
+ * another (from the dairy's link to the menu's "Create your order") without loading the page again: the form
+ * then starts afresh, so the partner's mark and the referral follow the new address.
+ */
+export function OrderFormForAddress() {
+  const search = useSearchParams().toString();
+  return <OrderForm key={search} />;
 }

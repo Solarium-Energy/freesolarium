@@ -66,7 +66,7 @@ export type Quotation218Input = {
   /** For the PDF of an order: the documents that reached Solarium. Page 2 then lists the documents as
       received and ticks these. Without it, a quotation, the page lists the documents required, unticked. */
   documentsReceived?: readonly OrderDocumentKey[] | null;
-  /** For a visitor who came through a partner's link: the partner's logo (null when it could not be loaded)
+  /** On a page opened through a partner's link: the partner's logo (null when it could not be loaded)
       and the lines of the campaign's headline, drawn at the right end of page 1's head. Left out for
       everybody else. */
   partner?: { logo: LogoImage | null; lines: readonly string[] } | null;

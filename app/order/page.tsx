@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import OrderForm from "./OrderForm";
+import { Suspense } from "react";
+import OrderForm, { OrderFormForAddress } from "./OrderForm";
 import { SHARE_IMAGE } from "../lib/shareImage";
 
 const TITLE = "Create your 2.18 kW Order | Solarium";
@@ -21,6 +22,12 @@ export const metadata: Metadata = {
   },
 };
 
+/* The page is built ahead as plain HTML with the form in it (the fallback). In the browser the form then
+   follows the address: see OrderFormForAddress. */
 export default function OrderPage() {
-  return <OrderForm />;
+  return (
+    <Suspense fallback={<OrderForm />}>
+      <OrderFormForAddress />
+    </Suspense>
+  );
 }

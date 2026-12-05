@@ -99,11 +99,12 @@ export function buildMeta(): LeadMeta {
   return meta;
 }
 
-/** The campaign source of this visit: the `utm_source` of this page's address or, when it has none, of the link
-    the visit started with. "" when there is none, and on the server. */
-export function visitSource() {
+/** The campaign source in this page's own address (`utm_source`): "" when it has none, and on the server. A
+    partner's mark follows the address, so a visitor who leaves the partner's link for another page of the site
+    sees the site's own pages. The leads still carry the source the visit started with (`buildMeta`). */
+export function pageSource() {
   if (typeof window === "undefined") return "";
-  return buildMeta().utm_source ?? "";
+  return new URLSearchParams(window.location.search).get("utm_source")?.trim() ?? "";
 }
 
 /**

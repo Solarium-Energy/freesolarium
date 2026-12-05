@@ -1114,7 +1114,7 @@ html:lang(gu) .file-row span.s {
   margin-top: var(--space-4);
 }
 /* The order page: the booking page's frame, with the quotation's price blocks inside its first card. */
-/* The mark of a partner, for a visitor who came through the partner's link: its logo, the campaign's
+/* The mark of a partner, on a page opened through the partner's link: its logo, the campaign's
    headline and the partner's line. No tight tracking and room between the lines, so the Gujarati headline
    keeps the marks above and below its letters. */
 .order-partner {
