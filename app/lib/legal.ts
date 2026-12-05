@@ -78,7 +78,7 @@ export const PRIVACY_POLICY: LegalDocument = {
             "your name, mobile number, PIN code, the name of your village, and your email address if you give it",
             "your subsidy category, your DISCOM, the floor and the height of the structure and the payment mode you choose, with the quotation they give",
             "the referral number of the partner who sent you, if the link you came through carries one",
-            "your documents: the latest electricity bill, your Aadhaar card (front and back), your PAN card if you add it, a cancelled cheque or the first page of your bank passbook, a photo of your house and a photo of your roof",
+            "your documents: the latest electricity bill and a cancelled cheque or the first page of your bank passbook, and those you choose to add: your Aadhaar card (front and back), your PAN card, a photo of your house and a photo of your roof",
             "the PDF of your order that the page makes for you: a copy of it is kept with your order"
           ]
         },

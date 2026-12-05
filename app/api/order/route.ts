@@ -45,6 +45,8 @@ export async function POST(request: Request) {
     errors["customer.email"] = "Must be text";
   }
   text(customerIn, "city", 80, customer, errors, "customer.city");
+  // The order page sends the village here. The CRM reads `city` as the district and fills it from the PIN code.
+  text(customerIn, "address", 200, customer, errors, "customer.address");
   // The order page asks for the PIN code and does not send without one. Here a missing one is let through,
   // and one that is not a PIN code is refused, as on the light bill route.
   pincode(customerIn, "pincode", customer, errors, "customer.pincode", false);

@@ -130,7 +130,8 @@ const REFERRAL_MAX = 40;
 /* The seven documents of an order, in page order: in two columns the bill stands beside the bank proof, whose
    names have to match, and the two sides of the Aadhaar card beside each other. The key is the id of the file box. `docType` is the CRM's
    kind for the file, and `tick` the line of the PDF's "Documents received" that the file counts for. The names
-   are those of Solarium's order form. As in that form, the PAN card is the one document an order can go without. */
+   are those of Solarium's order form. Only the light bill and the bank proof are required (Solarium, 5 Dec): an
+   order can go without the other five, and their boxes say "(optional)". */
 type DocKey = "orderBill" | "orderBank" | "orderAadhaarFront" | "orderAadhaarBack" | "orderPan" | "orderHouse" | "orderRoof";
 
 const DOCS: Record<DocKey, { docType: string; accept: string; en: string; gu: string; tick: OrderDocumentKey; optional?: boolean }> = {
@@ -142,11 +143,18 @@ const DOCS: Record<DocKey, { docType: string; accept: string; en: string; gu: st
     gu: "કેન્સલ ચેક / પાસબુક (પહેલું પાનું)",
     tick: "bank",
   },
-  orderAadhaarFront: { docType: "aadhaar-front", accept: IMAGE_TYPES, en: "Aadhaar card, front", gu: "આધાર કાર્ડ, આગળની બાજુ", tick: "aadhaar" },
-  orderAadhaarBack: { docType: "aadhaar-back", accept: IMAGE_TYPES, en: "Aadhaar card, back", gu: "આધાર કાર્ડ, પાછળની બાજુ", tick: "aadhaar" },
-  orderPan: { docType: "pan", accept: IMAGE_TYPES, en: "PAN card (optional)", gu: "પાન કાર્ડ (વૈકલ્પિક)", tick: "pan", optional: true },
-  orderHouse: { docType: "house-photo", accept: IMAGE_TYPES, en: "House photo (all floors visible)", gu: "ઘરનો ફોટો (બધા માળ દેખાય તે રીતે)", tick: "house" },
-  orderRoof: { docType: "rooftop-photo", accept: IMAGE_TYPES, en: "Roof photo (geotagged)", gu: "છતનો ફોટો (જીઓટેગ સાથે)", tick: "roof" },
+  orderAadhaarFront: { docType: "aadhaar-front", accept: IMAGE_TYPES, en: "Aadhaar card, front", gu: "આધાર કાર્ડ, આગળની બાજુ", tick: "aadhaar", optional: true },
+  orderAadhaarBack: { docType: "aadhaar-back", accept: IMAGE_TYPES, en: "Aadhaar card, back", gu: "આધાર કાર્ડ, પાછળની બાજુ", tick: "aadhaar", optional: true },
+  orderPan: { docType: "pan", accept: IMAGE_TYPES, en: "PAN card", gu: "પાન કાર્ડ", tick: "pan", optional: true },
+  orderHouse: {
+    docType: "house-photo",
+    accept: IMAGE_TYPES,
+    en: "House photo (all floors visible)",
+    gu: "ઘરનો ફોટો (બધા માળ દેખાય તે રીતે)",
+    tick: "house",
+    optional: true,
+  },
+  orderRoof: { docType: "rooftop-photo", accept: IMAGE_TYPES, en: "Roof photo (geotagged)", gu: "છતનો ફોટો (જીઓટેગ સાથે)", tick: "roof", optional: true },
 };
 const DOC_KEYS = Object.keys(DOCS) as DocKey[];
 
@@ -189,8 +197,8 @@ function fieldOf(path: string): FieldKey | null {
   if (path === "customer.name") return "orderName";
   if (path === "customer.phone") return "orderPhone";
   if (path === "customer.pincode") return "orderPincode";
-  // The village goes to the CRM as the customer's place.
-  if (path === "customer.city") return "orderVillage";
+  // The village goes to the CRM as the customer's address.
+  if (path === "customer.address") return "orderVillage";
   if (path === "customer.email") return "orderEmail";
   if (path === "quotation.discom" || path === "order.discom") return "orderDiscom";
   if (path === "quotation.payment_mode") return "orderPayment";
@@ -275,8 +283,8 @@ const W = {
   emailError: { en: "Enter a valid email address", gu: "સાચું ઇમેઇલ આઈડી દાખલ કરો" },
   documents: { en: "Your documents", gu: "તમારા દસ્તાવેજો" },
   documentsNote: {
-    en: "Clear photos, up to 10 MB each. The light bill should be from the last 3 months. The bank account should be in the same name as your light bill. The PAN card is optional.",
-    gu: "સ્પષ્ટ ફોટા, દરેક 10 MB સુધી. લાઇટ બિલ છેલ્લા 3 મહિનાની અંદરનું હોવું જોઈએ. બેંક ખાતું તમારા લાઇટ બિલમાં છે તે જ નામે હોવું જોઈએ. પાન કાર્ડ વૈકલ્પિક છે.",
+    en: "Clear photos, up to 10 MB each. The light bill and the cancelled cheque or passbook are required; the other documents are optional. The light bill should be from the last 3 months. The bank account should be in the same name as your light bill.",
+    gu: "સ્પષ્ટ ફોટા, દરેક 10 MB સુધી. લાઇટ બિલ અને કેન્સલ ચેક / પાસબુક જરૂરી છે; બાકીના દસ્તાવેજો વૈકલ્પિક છે. લાઇટ બિલ છેલ્લા 3 મહિનાની અંદરનું હોવું જોઈએ. બેંક ખાતું તમારા લાઇટ બિલમાં છે તે જ નામે હોવું જોઈએ.",
   },
   photoOrPdf: { en: "Add a photo or PDF", gu: "ફોટો અથવા PDF ઉમેરો" },
   photo: { en: "Add a photo", gu: "ફોટો ઉમેરો" },
@@ -577,8 +585,9 @@ export default function OrderForm() {
       if (pdf?.doc) documents.push(pdf.doc);
       const answer = await postJson("/api/order", {
         submission_id: orderId,
-        // The village goes as the customer's place: the CRM's `city`.
-        customer: { name: data.name, phone: data.mobile, pincode, city: village.trim(), email: email.trim() },
+        // The village goes as the customer's address. No city: the CRM reads `city` as the district and takes it,
+        // with the state, from the PIN code.
+        customer: { name: data.name, phone: data.mobile, pincode, address: village.trim(), email: email.trim() },
         order: {
           discom: DISCOMS.find((option) => option.label === discom)?.crm,
           project_type: "Residential",
@@ -1018,7 +1027,13 @@ export default function OrderForm() {
                     <FileUpload
                       key={key}
                       id={key}
-                      label={<Bi words={DOCS[key]} star={!DOCS[key].optional} />}
+                      label={
+                        DOCS[key].optional ? (
+                          <Bi words={{ en: `${DOCS[key].en} (optional)`, gu: `${DOCS[key].gu} (વૈકલ્પિક)` }} />
+                        ) : (
+                          <Bi words={DOCS[key]} star />
+                        )
+                      }
                       hint={hintOf(key)}
                       accept={DOCS[key].accept}
                       value={files[key]}
