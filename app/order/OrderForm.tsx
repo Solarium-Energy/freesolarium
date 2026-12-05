@@ -271,7 +271,7 @@ const W = {
   pincodeError: { en: "Enter all 6 digits of your PIN code", gu: "તમારા પિનકોડના બધા 6 અંક દાખલ કરો" },
   village: { en: "Village name", gu: "ગામનું નામ" },
   villageError: { en: "Enter the name of your village", gu: "તમારા ગામનું નામ દાખલ કરો" },
-  email: { en: "Customer email ID", gu: "ગ્રાહકનું ઇમેઇલ આઈડી" },
+  email: { en: "Customer email ID (optional)", gu: "ગ્રાહકનું ઇમેઇલ આઈડી (વૈકલ્પિક)" },
   emailError: { en: "Enter a valid email address", gu: "સાચું ઇમેઇલ આઈડી દાખલ કરો" },
   documents: { en: "Your documents", gu: "તમારા દસ્તાવેજો" },
   documentsNote: {
@@ -344,7 +344,8 @@ export default function OrderForm() {
     if (cleanPhone(phone).length !== 10) next.orderPhone = both(W.phoneError);
     if (!PINCODE_PATTERN.test(pincode)) next.orderPincode = both(W.pincodeError);
     if (village.trim().length < 2) next.orderVillage = both(W.villageError);
-    if (!EMAIL_PATTERN.test(email.trim())) next.orderEmail = both(W.emailError);
+    // The email address may be left out. One that is given has to be an address.
+    if (email.trim() && !EMAIL_PATTERN.test(email.trim())) next.orderEmail = both(W.emailError);
     for (const key of DOC_KEYS) {
       if (!files[key] && !DOCS[key].optional) next[key] = both(DOCS[key].accept === PHOTO_OR_PDF ? W.photoOrPdf : W.photo);
     }
@@ -980,12 +981,11 @@ export default function OrderForm() {
                       }}
                     />
                   </Field>
-                  <Field id="orderEmail" label={<Bi words={W.email} star />} error={errors.orderEmail}>
+                  <Field id="orderEmail" label={<Bi words={W.email} />} error={errors.orderEmail}>
                     <Input
                       id="orderEmail"
                       type="email"
                       large
-                      required
                       inputMode="email"
                       autoComplete="email"
                       maxLength={EMAIL_MAX}

@@ -116,7 +116,7 @@ These values came from the client brief or the existing Solarium site. Anything 
 ## Notes
 
 - Uploads on the order page and the light bill page: photos (JPG, PNG, WebP, and also HEIC, HEIF, GIF, TIFF, BMP and AVIF when one is chosen) and PDFs up to 10 MB each.
-- The order page (`/order`) shows the quotation for the chosen category, floor, structure height and DISCOM, and requires a DISCOM, a payment mode, name, 10-digit mobile, PIN code, village name, email address and six documents (light bill, cancelled cheque or passbook, Aadhaar front and back, house photo, roof photo) before it submits. The PAN card is the seventh document and is optional.
+- The order page (`/order`) shows the quotation for the chosen category, floor, structure height and DISCOM, and requires a DISCOM, a payment mode, name, 10-digit mobile, PIN code, village name and six documents (light bill, cancelled cheque or passbook, Aadhaar front and back, house photo, roof photo) before it submits. The email address and the PAN card, the seventh document, are optional.
   - It follows Solarium's own order form. Every label, note and message stands in English and Gujarati together, whatever the site's language: the English words, and the Gujarati words in a line of their own under them (`Bi` and the `W` table in `app/order/OrderForm.tsx`, `.bi-gu` in `app/styles/site.css`). The price blocks stay in English, as in the PDF.
   - The floor is chosen from four pictures named by the number of floors ("1 floor" to "4 floors"). The first is the quotation's G+1 and the fourth its G+4: the quotation, the PDF and the CRM keep those names.
   - The village name goes to the CRM as the customer's `city`, the email address as `email`.
