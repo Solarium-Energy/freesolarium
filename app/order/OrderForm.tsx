@@ -14,6 +14,7 @@ import { Field, Input, Select } from "../components/ui/Field";
 import FileUpload from "../components/ui/FileUpload";
 import ResultScreen from "../components/ui/ResultScreen";
 import SegmentedControl from "../components/ui/SegmentedControl";
+import { cx } from "../components/ui/cx";
 import { WHATSAPP_LINK, whatsappUrl } from "../lib/content";
 import { IMAGE_TYPES, checkFile, fileType } from "../lib/fileChecks";
 import { useLanguage } from "../lib/language";
@@ -43,11 +44,84 @@ import {
 } from "../lib/quotation";
 import { generateQuotationPdfBlob } from "../lib/quotationPdf";
 
+/* The page shows English and Gujarati together, as Solarium's own order form does: the English words, and the
+   Gujarati words in a line of their own under them. Where only plain text fits (an option of a list, an error,
+   a name for screen readers), `both` joins the two. The price blocks stay in English, as in the PDF. */
+type Words = { en: string; gu: string };
+const both = (words: Words) => `${words.en} / ${words.gu}`;
+
+/** English, then Gujarati in its own line. `star` marks a required field, after the English words. */
+function Bi({ words, star }: { words: Words; star?: boolean }) {
+  return (
+    <>
+      {words.en}
+      {star && <span className="req"> *</span>}
+      <span className="bi-gu" lang="gu">
+        {words.gu}
+      </span>
+    </>
+  );
+}
+
 /* An order has a price, so the page offers the options that have one. The others ("Our team will contact you")
    stay with the quotation, where the team calls back. */
 const FLOORS = FLOOR_OPTIONS.filter((option) => !("custom" in option));
 const HEIGHTS = STRUCTURE_HEIGHT_OPTIONS.filter((option) => !("custom" in option));
-const DISCOMS = DISCOM_OPTIONS.filter((option) => !("custom" in option));
+
+/* The DISCOMs in the order of Solarium's order form, with their names in Gujarati letters from that form. */
+const DISCOM_GU = new Map<string, string>([
+  ["PGVCL", "પીજીવીસીએલ"],
+  ["UGVCL", "યુજીવીસીએલ"],
+  ["MGVCL", "એમજીવીસીએલ"],
+  ["DGVCL", "ડીજીવીસીએલ"],
+  ["Torrent Power", "ટોરેન્ટ"],
+]);
+const DISCOM_ORDER = [...DISCOM_GU.keys()];
+const DISCOMS = DISCOM_OPTIONS.filter((option) => !("custom" in option)).sort(
+  (a, b) => DISCOM_ORDER.indexOf(a.label) - DISCOM_ORDER.indexOf(b.label)
+);
+
+/* A floor choice is shown as Solarium's order form shows it: by the number of floors of the house, with a
+   picture. The first choice is the quotation's G+1, the fourth its G+4; the quotation and the CRM keep those names. */
+const FLOOR_NAMES: Words[] = [
+  { en: "1 floor", gu: "૧ માળ" },
+  { en: "2 floors", gu: "૨ માળ" },
+  { en: "3 floors", gu: "૩ માળ" },
+  { en: "4 floors", gu: "૪ માળ" },
+];
+const INCLUDED: Words = { en: "Included", gu: "સમાવિષ્ટ" };
+
+/** A house of one to four floors with the panels on its roof: the picture of a floor choice. It is drawn in
+    lines, and the page's styles give it its colours. */
+function FloorArt({ floors }: { floors: number }) {
+  const storey = 15;
+  const ground = 92;
+  const top = ground - floors * storey;
+  const tops = Array.from({ length: floors }, (_, index) => ground - (index + 1) * storey);
+  return (
+    <svg className="floor-art" viewBox="0 0 120 100" aria-hidden="true" focusable="false">
+      <line className="fa-ground" x1="12" y1={ground} x2="108" y2={ground} />
+      <polygon className="fa-side" points={`82,${top} 96,${top - 7} 96,${ground - 7} 82,${ground}`} />
+      <rect className="fa-front" x="30" y={top} width="52" height={floors * storey} />
+      <polygon className="fa-roof" points={`30,${top} 44,${top - 7} 96,${top - 7} 82,${top}`} />
+      {tops.map((y, index) => (
+        <g key={y}>
+          {index < floors - 1 && <line className="fa-line" x1="30" y1={y} x2="82" y2={y} />}
+          {index < floors - 1 && <line className="fa-line" x1="82" y1={y} x2="96" y2={y - 7} />}
+          <rect className="fa-window" x="37" y={y + 4.5} width="8" height="6" />
+          <rect className="fa-window" x="67" y={y + 4.5} width="8" height="6" />
+        </g>
+      ))}
+      <rect className="fa-door" x="52.5" y={ground - 10} width="7" height="10" />
+      {/* The panels, tilted on their legs. */}
+      <line className="fa-line" x1="48" y1={top - 3.5} x2="48" y2={top - 8} />
+      <line className="fa-line" x1="80" y1={top - 4.5} x2="80" y2={top - 15} />
+      <polygon className="fa-panel" points={`40,${top - 8} 72,${top - 8} 86,${top - 17} 54,${top - 17}`} />
+      <line className="fa-cell" x1="56" y1={top - 8} x2="70" y2={top - 17} />
+      <line className="fa-cell" x1="47" y1={top - 12.5} x2="79" y2={top - 12.5} />
+    </svg>
+  );
+}
 
 const PHOTO_OR_PDF = `${IMAGE_TYPES},application/pdf`;
 const ORDER_PDF_TYPE = "order-pdf";
@@ -55,23 +129,24 @@ const REFERRAL_MAX = 40;
 
 /* The seven documents of an order, in page order: in two columns the bill stands beside the bank proof, whose
    names have to match, and the two sides of the Aadhaar card beside each other. The key is the id of the file box. `docType` is the CRM's
-   kind for the file, and `tick` the line of the PDF's "Documents received" that the file counts for. */
+   kind for the file, and `tick` the line of the PDF's "Documents received" that the file counts for. The names
+   are those of Solarium's order form. As in that form, the PAN card is the one document an order can go without. */
 type DocKey = "orderBill" | "orderBank" | "orderAadhaarFront" | "orderAadhaarBack" | "orderPan" | "orderHouse" | "orderRoof";
 
-const DOCS: Record<DocKey, { docType: string; accept: string; en: string; gu: string; tick: OrderDocumentKey }> = {
-  orderBill: { docType: "electricity-bill", accept: PHOTO_OR_PDF, en: "Light bill (latest)", gu: "લાઇટ બિલ (નવીનતમ)", tick: "bill" },
+const DOCS: Record<DocKey, { docType: string; accept: string; en: string; gu: string; tick: OrderDocumentKey; optional?: boolean }> = {
+  orderBill: { docType: "electricity-bill", accept: PHOTO_OR_PDF, en: "Light bill (latest)", gu: "લાઇટ બિલ (સૌથી નવું)", tick: "bill" },
   orderBank: {
     docType: "bank-proof",
     accept: PHOTO_OR_PDF,
     en: "Cancelled cheque or passbook, first page",
-    gu: "કેન્સલ કરેલો ચેક અથવા પાસબુકનું પહેલું પાનું",
+    gu: "કેન્સલ ચેક / પાસબુક (પહેલું પાનું)",
     tick: "bank",
   },
-  orderAadhaarFront: { docType: "aadhaar-front", accept: IMAGE_TYPES, en: "Aadhaar card, front", gu: "આધાર કાર્ડ, આગળનો ભાગ", tick: "aadhaar" },
-  orderAadhaarBack: { docType: "aadhaar-back", accept: IMAGE_TYPES, en: "Aadhaar card, back", gu: "આધાર કાર્ડ, પાછળનો ભાગ", tick: "aadhaar" },
-  orderPan: { docType: "pan", accept: IMAGE_TYPES, en: "PAN card, front", gu: "PAN કાર્ડ, આગળનો ભાગ", tick: "pan" },
+  orderAadhaarFront: { docType: "aadhaar-front", accept: IMAGE_TYPES, en: "Aadhaar card, front", gu: "આધાર કાર્ડ, આગળની બાજુ", tick: "aadhaar" },
+  orderAadhaarBack: { docType: "aadhaar-back", accept: IMAGE_TYPES, en: "Aadhaar card, back", gu: "આધાર કાર્ડ, પાછળની બાજુ", tick: "aadhaar" },
+  orderPan: { docType: "pan", accept: IMAGE_TYPES, en: "PAN card (optional)", gu: "પાન કાર્ડ (વૈકલ્પિક)", tick: "pan", optional: true },
   orderHouse: { docType: "house-photo", accept: IMAGE_TYPES, en: "House photo (all floors visible)", gu: "ઘરનો ફોટો (બધા માળ દેખાય તે રીતે)", tick: "house" },
-  orderRoof: { docType: "rooftop-photo", accept: IMAGE_TYPES, en: "Roof photo", gu: "છતનો ફોટો", tick: "roof" },
+  orderRoof: { docType: "rooftop-photo", accept: IMAGE_TYPES, en: "Roof photo (geotagged)", gu: "છતનો ફોટો (જીઓટેગ સાથે)", tick: "roof" },
 };
 const DOC_KEYS = Object.keys(DOCS) as DocKey[];
 
@@ -86,7 +161,7 @@ const NO_FILES: FileState = {
   orderRoof: null,
 };
 
-type FieldKey = "orderDiscom" | "orderPayment" | "orderName" | "orderPhone" | "orderPincode" | DocKey;
+type FieldKey = "orderDiscom" | "orderPayment" | "orderName" | "orderPhone" | "orderPincode" | "orderVillage" | "orderEmail" | DocKey;
 type FieldErrors = Partial<Record<FieldKey, string>>;
 type UploadedDoc = { doc_type: string; path: string; file_name: string };
 type SubmitError = { kind: "general" | "rate"; detail?: string };
@@ -103,7 +178,10 @@ type Result = {
 };
 
 /* The fields in page order, and the element that takes the focus for each. */
-const FIELD_ORDER: FieldKey[] = ["orderDiscom", "orderPayment", "orderName", "orderPhone", "orderPincode", ...DOC_KEYS];
+const FIELD_ORDER: FieldKey[] = ["orderDiscom", "orderPayment", "orderName", "orderPhone", "orderPincode", "orderVillage", "orderEmail", ...DOC_KEYS];
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const VILLAGE_MAX = 80;
+const EMAIL_MAX = 200;
 const focusId = (key: FieldKey) => (key === "orderPayment" ? "order-pay-title" : key in DOCS ? `${key}-zone` : key);
 
 /** The control that shows the error of a contract field path. */
@@ -111,6 +189,9 @@ function fieldOf(path: string): FieldKey | null {
   if (path === "customer.name") return "orderName";
   if (path === "customer.phone") return "orderPhone";
   if (path === "customer.pincode") return "orderPincode";
+  // The village goes to the CRM as the customer's place.
+  if (path === "customer.city") return "orderVillage";
+  if (path === "customer.email") return "orderEmail";
   if (path === "quotation.discom" || path === "order.discom") return "orderDiscom";
   if (path === "quotation.payment_mode") return "orderPayment";
   return null;
@@ -158,6 +239,58 @@ function saveBlob(blob: Blob, fileName: string) {
 
 const pdfName = (name: string) => `Solarium-Order-2.18kW-${(name || "Customer").trim().replace(/[^a-zA-Z0-9_-]+/g, "-")}.pdf`;
 
+/* The words of the page, each in both languages. Those that Solarium's order form has are its own words. */
+const W = {
+  back: { en: "Back to home", gu: "મુખ્ય પૃષ્ઠ પર પાછા જાઓ" },
+  title: { en: "Create your order", gu: "તમારો ઓર્ડર બનાવો" },
+  intro: {
+    en: "Choose your system, see your quotation and send your documents on one page.",
+    gu: "એક જ પેજ પર તમારી સિસ્ટમ પસંદ કરો, તમારું ક્વોટેશન જુઓ અને તમારા દસ્તાવેજો મોકલો.",
+  },
+  system: { en: "Your system", gu: "તમારી સિસ્ટમ" },
+  systemNote: {
+    en: "Choose what fits your home. The quotation below follows your choices.",
+    gu: "તમારા ઘર મુજબ પસંદ કરો. નીચેનું ક્વોટેશન તમારી પસંદગી મુજબ બદલાય છે.",
+  },
+  category: { en: "Your category", gu: "તમારી શ્રેણી" },
+  floor: { en: "Floor (cable)", gu: "તમારા ઘરમાં કેટલા માળ છે?" },
+  height: { en: "Front leg structure height", gu: "સ્ટ્રક્ચરની ઊંચાઈ" },
+  discom: { en: "DISCOM", gu: "તમારી વીજ કંપની (DISCOM)" },
+  chooseDiscom: { en: "Choose your DISCOM", gu: "તમારી DISCOM પસંદ કરો" },
+  quotation: { en: "Your quotation", gu: "તમારું ક્વોટેશન" },
+  choosePayment: { en: "Choose your payment mode", gu: "તમારી ચુકવણીની રીત પસંદ કરો" },
+  details: { en: "Your details", gu: "તમારી વિગતો" },
+  name: { en: "Name of customer (as per electricity bill)", gu: "ગ્રાહકનું નામ (લાઇટ બિલ પ્રમાણે)" },
+  nameHelp: { en: "As per your current light bill.", gu: "હાલના લાઇટ બિલમાં છે તે પ્રમાણે લખો." },
+  nameError: { en: "Enter your full name", gu: "તમારું પૂરું નામ દાખલ કરો" },
+  phone: { en: "Contact no.", gu: "મોબાઇલ નંબર" },
+  phoneHelp: { en: "10 digit valid mobile number.", gu: "10 અંકનો સાચો મોબાઇલ નંબર." },
+  phoneError: { en: "Enter a 10-digit number", gu: "10 અંકનો મોબાઇલ નંબર દાખલ કરો" },
+  pincode: { en: "PIN code", gu: "પિનકોડ" },
+  pincodeHelp: { en: "As per your current light bill.", gu: "હાલના લાઇટ બિલમાં છે તે પ્રમાણે." },
+  pincodeError: { en: "Enter all 6 digits of your PIN code", gu: "તમારા પિનકોડના બધા 6 અંક દાખલ કરો" },
+  village: { en: "Village name", gu: "ગામનું નામ" },
+  villageError: { en: "Enter the name of your village", gu: "તમારા ગામનું નામ દાખલ કરો" },
+  email: { en: "Customer email ID", gu: "ગ્રાહકનું ઇમેઇલ આઈડી" },
+  emailError: { en: "Enter a valid email address", gu: "સાચું ઇમેઇલ આઈડી દાખલ કરો" },
+  documents: { en: "Your documents", gu: "તમારા દસ્તાવેજો" },
+  documentsNote: {
+    en: "Clear photos, up to 10 MB each. The light bill should be from the last 3 months. The bank account should be in the same name as your light bill. The PAN card is optional.",
+    gu: "સ્પષ્ટ ફોટા, દરેક 10 MB સુધી. લાઇટ બિલ છેલ્લા 3 મહિનાની અંદરનું હોવું જોઈએ. બેંક ખાતું તમારા લાઇટ બિલમાં છે તે જ નામે હોવું જોઈએ. પાન કાર્ડ વૈકલ્પિક છે.",
+  },
+  photoOrPdf: { en: "Add a photo or PDF", gu: "ફોટો અથવા PDF ઉમેરો" },
+  photo: { en: "Add a photo", gu: "ફોટો ઉમેરો" },
+  upload: { en: "Click to upload", gu: "અપલોડ કરવા ક્લિક કરો" },
+  remove: { en: "Remove", gu: "દૂર કરો" },
+  submit: { en: "Submit order", gu: "ઓર્ડર સબમિટ કરો" },
+  preparingQuote: { en: "Preparing your quotation…", gu: "તમારું ક્વોટેશન તૈયાર થઈ રહ્યું છે…" },
+  preparingPdf: { en: "Preparing your order PDF…", gu: "તમારા ઓર્ડરની PDF તૈયાર થઈ રહી છે…" },
+  sending: { en: "Submitting your order…", gu: "તમારો ઓર્ડર મોકલી રહ્યા છીએ…" },
+  received: { en: "Order received", gu: "ઓર્ડર મળી ગયો" },
+  download: { en: "Download your order (PDF)", gu: "તમારો ઓર્ડર ડાઉનલોડ કરો (PDF)" },
+  documentsGreeting: { en: "My documents for my Solarium order", gu: "સોલેરિયમ ઓર્ડર માટે મારા દસ્તાવેજો" },
+} satisfies Record<string, Words>;
+
 /**
  * The order page: the choices of a quotation with its figures on the page, the visitor's details and the
  * seven documents of an order. On submit the quotation goes to the CRM first, which gives its quote number,
@@ -175,6 +308,8 @@ export default function OrderForm() {
   // A visitor who comes from the quotation has typed the mobile number and the PIN code there already.
   const [phone, setPhone] = useState(rememberedVisitorPhone);
   const [pincode, setPincode] = useState(rememberedVisitorPincode);
+  const [village, setVillage] = useState("");
+  const [email, setEmail] = useState("");
   const [files, setFiles] = useState<FileState>(NO_FILES);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [phase, setPhase] = useState<Phase | null>(null);
@@ -203,17 +338,15 @@ export default function OrderForm() {
 
   function validate() {
     const next: FieldErrors = {};
-    const photoOrPdf = isGu ? "ફોટો અથવા PDF ઉમેરો" : "Add a photo or PDF";
-    const photo = isGu ? "ફોટો ઉમેરો" : "Add a photo";
-    if (!discom) next.orderDiscom = isGu ? "તમારી DISCOM પસંદ કરો" : "Choose your DISCOM";
-    if (!paymentMode) next.orderPayment = isGu ? "તમારી ચુકવણીની રીત પસંદ કરો" : "Choose your payment mode";
-    if (name.trim().length < 2) next.orderName = isGu ? "તમારું પૂરું નામ દાખલ કરો" : "Enter your full name";
-    if (cleanPhone(phone).length !== 10) next.orderPhone = isGu ? "10-અંકનો મોબાઈલ નંબર દાખલ કરો" : "Enter a 10-digit number";
-    if (!PINCODE_PATTERN.test(pincode)) {
-      next.orderPincode = isGu ? "તમારા PIN કોડના બધા 6 અંક દાખલ કરો" : "Enter all 6 digits of your PIN code";
-    }
+    if (!discom) next.orderDiscom = both(W.chooseDiscom);
+    if (!paymentMode) next.orderPayment = both(W.choosePayment);
+    if (name.trim().length < 2) next.orderName = both(W.nameError);
+    if (cleanPhone(phone).length !== 10) next.orderPhone = both(W.phoneError);
+    if (!PINCODE_PATTERN.test(pincode)) next.orderPincode = both(W.pincodeError);
+    if (village.trim().length < 2) next.orderVillage = both(W.villageError);
+    if (!EMAIL_PATTERN.test(email.trim())) next.orderEmail = both(W.emailError);
     for (const key of DOC_KEYS) {
-      if (!files[key]) next[key] = DOCS[key].accept === PHOTO_OR_PDF ? photoOrPdf : photo;
+      if (!files[key] && !DOCS[key].optional) next[key] = both(DOCS[key].accept === PHOTO_OR_PDF ? W.photoOrPdf : W.photo);
     }
     setErrors(next);
     showFirst(next);
@@ -407,7 +540,8 @@ export default function OrderForm() {
         }
       }
       const arrived = DOC_KEYS.filter((key) => uploadedRef.current[key]);
-      const missing = DOC_KEYS.filter((key) => !uploadedRef.current[key]);
+      // A document that was chosen and did not arrive. One that was left out (the PAN card) is not among them.
+      const missing = DOC_KEYS.filter((key) => files[key] && !uploadedRef.current[key]);
       // The Aadhaar card counts when both of its sides arrived.
       const bothSides = Boolean(uploadedRef.current.orderAadhaarFront && uploadedRef.current.orderAadhaarBack);
       const received = [...new Set(arrived.map((key) => DOCS[key].tick))].filter((tick) => tick !== "aadhaar" || bothSides);
@@ -442,7 +576,8 @@ export default function OrderForm() {
       if (pdf?.doc) documents.push(pdf.doc);
       const answer = await postJson("/api/order", {
         submission_id: orderId,
-        customer: { name: data.name, phone: data.mobile, pincode },
+        // The village goes as the customer's place: the CRM's `city`.
+        customer: { name: data.name, phone: data.mobile, pincode, city: village.trim(), email: email.trim() },
         order: {
           discom: DISCOMS.find((option) => option.label === discom)?.crm,
           project_type: "Residential",
@@ -497,46 +632,50 @@ export default function OrderForm() {
   if (result) {
     const number = <strong>{result.phone}</strong>;
     const quoteNo = result.quoteNo ? <strong>{result.quoteNo}</strong> : null;
+    const whatsapp = (
+      <a href={whatsappUrl(W.documentsGreeting.en)} target="_blank" rel="noopener noreferrer">
+        WhatsApp
+      </a>
+    );
     return (
       <>
         <TestModeBar />
         <Header />
         <main>
-          <section className="section is-subtle book">
+          <section className="section is-subtle book order-page">
             <div className="wrap book-wrap bill-wrap">
               <div className="card book-result">
                 <ResultScreen
                   level={1}
-                  title={isGu ? "ઓર્ડર મળી ગયો" : "Order received"}
+                  title={<Bi words={W.received} />}
                   action={
                     <>
                       {result.missing.length > 0 && (
                         <Alert meaning="attention">
-                          {isGu ? "આ દસ્તાવેજો અપલોડ થઈ શક્યા નથી: " : "These documents could not be uploaded: "}
-                          {result.missing.map((key) => (isGu ? DOCS[key].gu : DOCS[key].en)).join("; ")}.{" "}
-                          {isGu ? "કૃપા કરીને તે અમને " : "Please send them to us on "}
-                          <a
-                            href={whatsappUrl(isGu ? "સોલેરિયમ ઓર્ડર માટે મારા દસ્તાવેજો" : "My documents for my Solarium order")}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            WhatsApp
-                          </a>
-                          {isGu ? " પર મોકલો." : "."}
+                          These documents could not be uploaded: {result.missing.map((key) => DOCS[key].en).join("; ")}. Please send
+                          them to us on {whatsapp}.
+                          <span className="bi-gu" lang="gu">
+                            આ દસ્તાવેજો અપલોડ થઈ શક્યા નથી: {result.missing.map((key) => DOCS[key].gu).join("; ")}. કૃપા કરીને તે અમને WhatsApp
+                            પર મોકલો.
+                          </span>
                         </Alert>
                       )}
-                      {result.devSkipped && (
-                        <Alert meaning="info">
-                          {isGu ? "ડેવલપમેન્ટ મોડ: કંઈ મોકલવામાં આવ્યું નથી." : "Development mode: nothing was sent."}
-                        </Alert>
-                      )}
-                      <Button variant="primary" size="lg" loading={downloading} onClick={() => void downloadPdf(result)}>
+                      {result.devSkipped && <Alert meaning="info">Development mode: nothing was sent.</Alert>}
+                      <Button
+                        variant="primary"
+                        size="lg"
+                        className="btn-two"
+                        loading={downloading}
+                        onClick={() => void downloadPdf(result)}
+                      >
                         {downloading ? (
                           "Generating PDF…"
                         ) : (
                           <>
                             <Download className="ico" aria-hidden="true" />
-                            {isGu ? "તમારો ઓર્ડર ડાઉનલોડ કરો (PDF)" : "Download your order (PDF)"}
+                            <span>
+                              <Bi words={W.download} />
+                            </span>
                           </>
                         )}
                       </Button>
@@ -546,15 +685,14 @@ export default function OrderForm() {
                   {/* A test run says so instead of thanking, so it is never mistaken for a real order. */}
                   {result.testOk ? (
                     "Test OK: nothing was stored."
-                  ) : isGu ? (
-                    <>
-                      આભાર. અમારી ટીમ તમારા દસ્તાવેજો તપાસશે અને તમારો ઓર્ડર કન્ફર્મ કરવા 24-48 કામકાજના કલાકોમાં {number} પર તમારો સંપર્ક
-                      કરશે.{quoteNo && <> તમારો ક્વોટ નંબર {quoteNo} છે.</>}
-                    </>
                   ) : (
                     <>
                       Thank you. Our team will check your documents and contact you on {number} within 24-48 working hours to confirm
                       your order.{quoteNo && <> Your quote number is {quoteNo}.</>}
+                      <span className="bi-gu" lang="gu">
+                        આભાર. અમારી ટીમ તમારા દસ્તાવેજો તપાસશે અને તમારો ઓર્ડર કન્ફર્મ કરવા 24-48 કામકાજના કલાકોમાં {number} પર તમારો સંપર્ક
+                        કરશે.{quoteNo && <> તમારો ક્વોટ નંબર {quoteNo} છે.</>}
+                      </span>
                     </>
                   )}
                 </ResultScreen>
@@ -567,28 +705,25 @@ export default function OrderForm() {
     );
   }
 
-  const choose = isGu ? "અપલોડ કરવા માટે ક્લિક કરો" : "Click to upload";
-  const remove = isGu ? "દૂર કરો" : "Remove";
   const hintOf = (key: DocKey) =>
-    DOCS[key].accept === PHOTO_OR_PDF
-      ? isGu
-        ? "JPG, PNG અથવા PDF, 10 MB સુધી"
-        : "JPG, PNG or PDF, up to 10 MB"
-      : isGu
-        ? "JPG અથવા PNG, 10 MB સુધી"
-        : "JPG or PNG, up to 10 MB";
+    DOCS[key].accept === PHOTO_OR_PDF ? "JPG, PNG or PDF, up to 10 MB / 10 MB સુધી" : "JPG or PNG, up to 10 MB / 10 MB સુધી";
+  // A refused file is named in both languages.
+  const checkOf = (key: DocKey) => (file: File) => {
+    const refusal = checkFile(file, DOCS[key].accept, false, false);
+    return refusal ? `${refusal} / ${checkFile(file, DOCS[key].accept, true, false) ?? ""}` : null;
+  };
   // The words beside an option: "Included", or the charge it adds.
-  const optionText = (option: { label: string; guLabel: string; sub: string; guSub: string }) =>
-    `${isGu ? option.guLabel : option.label} (${isGu ? option.guSub : option.sub})`;
+  const subOf = (option: { sub: string; extra: number }) => (option.extra === 0 && option.sub === INCLUDED.en ? both(INCLUDED) : option.sub);
 
-  let submitLabel = isGu ? "ઓર્ડર સબમિટ કરો" : "Submit order";
-  if (phase?.step === "quote") submitLabel = isGu ? "તમારું ક્વોટેશન તૈયાર થઈ રહ્યું છે…" : "Preparing your quotation…";
+  let submitWords: Words = W.submit;
+  if (phase?.step === "quote") submitWords = W.preparingQuote;
   else if (phase?.step === "upload") {
-    submitLabel = isGu
-      ? `દસ્તાવેજ ${phase.current} / ${phase.total} અપલોડ થઈ રહ્યો છે…`
-      : `Uploading document ${phase.current} of ${phase.total}…`;
-  } else if (phase?.step === "pdf") submitLabel = isGu ? "તમારા ઓર્ડરની PDF તૈયાર થઈ રહી છે…" : "Preparing your order PDF…";
-  else if (phase?.step === "order") submitLabel = isGu ? "તમારો ઓર્ડર મોકલી રહ્યા છીએ…" : "Submitting your order…";
+    submitWords = {
+      en: `Uploading document ${phase.current} of ${phase.total}…`,
+      gu: `દસ્તાવેજ ${phase.current} / ${phase.total} અપલોડ થઈ રહ્યો છે…`,
+    };
+  } else if (phase?.step === "pdf") submitWords = W.preparingPdf;
+  else if (phase?.step === "order") submitWords = W.sending;
 
   return (
     <>
@@ -596,35 +731,42 @@ export default function OrderForm() {
       <Header />
 
       <main>
-        <section className="section is-subtle book">
+        <section className="section is-subtle book order-page">
           <div className="wrap book-wrap">
             <div className="book-head">
               <Link href="/" className="link">
                 <ArrowLeft className="ico" aria-hidden="true" />
-                {isGu ? "મુખ્ય પૃષ્ઠ પર પાછા જાઓ" : "Back to home"}
+                {both(W.back)}
               </Link>
               {partner && (
                 <div className="order-partner">
                   <Image
                     src={partner.logo.src}
-                    alt={isGu ? partner.logo.alt.gu : partner.logo.alt.en}
+                    alt={both(partner.logo.alt)}
                     width={partner.logo.width}
                     height={partner.logo.height}
                     sizes="88px"
                     priority
                   />
                   <div>
-                    <p className="order-partner-headline">{(isGu ? partner.headline.gu : partner.headline.en).join(" ")}</p>
-                    <p className="order-partner-line">{isGu ? partner.line.gu : partner.line.en}</p>
+                    <p className="order-partner-headline">
+                      {partner.headline.en.join(" ")}
+                      <span className="bi-gu" lang="gu">
+                        {partner.headline.gu.join(" ")}
+                      </span>
+                    </p>
+                    <p className="order-partner-line">
+                      <Bi words={partner.line} />
+                    </p>
                   </div>
                 </div>
               )}
-              <div className="eyebrow">{isGu ? "સોલેરિયમ (Solarium)" : "Solarium"}</div>
-              <h1 className="h-sec">{isGu ? "તમારો ઓર્ડર બનાવો" : "Create your order"}</h1>
+              <div className="eyebrow">Solarium</div>
+              <h1 className="h-sec">
+                <Bi words={W.title} />
+              </h1>
               <p className="muted order-intro">
-                {isGu
-                  ? "એક જ પેજ પર તમારી સિસ્ટમ પસંદ કરો, તમારું ક્વોટેશન જુઓ અને તમારા દસ્તાવેજો મોકલો."
-                  : "Choose your system, see your quotation and send your documents on one page."}
+                <Bi words={W.intro} />
               </p>
             </div>
 
@@ -632,54 +774,74 @@ export default function OrderForm() {
               {/* ══ 1. The system and its quotation ══ */}
               <div className="card book-card">
                 <div className="book-card-head">
-                  <div className="eyebrow">{isGu ? "પગલું ૧" : "Step 1"}</div>
-                  <h2 className="t-display-6">{isGu ? "તમારી સિસ્ટમ" : "Your system"}</h2>
+                  <div className="eyebrow">Step 1 · પગલું ૧</div>
+                  <h2 className="t-display-6">
+                    <Bi words={W.system} />
+                  </h2>
                   <p className="muted">
-                    {isGu
-                      ? "તમારા ઘર મુજબ પસંદ કરો. નીચેનું ક્વોટેશન તમારી પસંદગી મુજબ બદલાય છે."
-                      : "Choose what fits your home. The quotation below follows your choices."}
+                    <Bi words={W.systemNote} />
                   </p>
                 </div>
 
-                <div className="book-grid">
-                  <div className="field">
-                    <span className="label" id="orderCategory-label">
-                      {isGu ? "તમારી શ્રેણી" : "Your category"}
-                    </span>
-                    <SegmentedControl
-                      label={isGu ? "તમારી શ્રેણી" : "Your category"}
-                      labelledBy="orderCategory-label"
-                      className="order-seg"
-                      value={category}
-                      onChange={setCategory}
-                      options={[
-                        { value: "general", label: isGu ? "સામાન્ય (General)" : "General" },
-                        { value: "sc-st", label: "SC / ST" },
-                      ]}
-                    />
+                <div className="field">
+                  <span className="label" id="orderCategory-label">
+                    <Bi words={W.category} />
+                  </span>
+                  <SegmentedControl
+                    label={both(W.category)}
+                    labelledBy="orderCategory-label"
+                    className="order-seg"
+                    value={category}
+                    onChange={setCategory}
+                    options={[
+                      { value: "general", label: "General (સામાન્ય)" },
+                      { value: "sc-st", label: "SC / ST" },
+                    ]}
+                  />
+                </div>
+
+                {/* The floors as in Solarium's order form: a picture for each, named by the number of floors. */}
+                <div className="field">
+                  <span className="label" id="orderFloor-label">
+                    <Bi words={W.floor} />
+                  </span>
+                  <div className="floor-pick" role="radiogroup" aria-labelledby="orderFloor-label">
+                    {FLOORS.map((option, index) => (
+                      <label key={option.label} className={cx("floor-card", floor === option.label && "is-on")}>
+                        <input
+                          type="radio"
+                          name="orderFloor"
+                          className="sr-only"
+                          value={option.label}
+                          checked={floor === option.label}
+                          onChange={() => setFloor(option.label)}
+                        />
+                        <span className="floor-dot" aria-hidden="true" />
+                        <FloorArt floors={index + 1} />
+                        <span className="floor-name">
+                          <Bi words={FLOOR_NAMES[index]} />
+                        </span>
+                        <span className="floor-sub">{subOf(option)}</span>
+                      </label>
+                    ))}
                   </div>
-                  <Field id="orderFloor" label={isGu ? "ફ્લોર" : "Floor"}>
-                    <Select id="orderFloor" large value={floor} onChange={(e) => setFloor(e.target.value)}>
-                      {FLOORS.map((option) => (
-                        <option key={option.label} value={option.label}>
-                          {optionText(option)}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                  <Field id="orderHeight" label={isGu ? "સ્ટ્રક્ચરની ઊંચાઈ" : "Structure height"}>
+                </div>
+
+                <div className="book-grid">
+                  <Field id="orderHeight" label={<Bi words={W.height} />}>
                     <Select id="orderHeight" large value={structureHeight} onChange={(e) => setStructureHeight(e.target.value)}>
                       {HEIGHTS.map((option) => (
                         <option key={option.label} value={option.label}>
-                          {optionText(option)}
+                          {`${option.label} (${subOf(option)})`}
                         </option>
                       ))}
                     </Select>
                   </Field>
-                  <Field id="orderDiscom" label="DISCOM" required error={errors.orderDiscom}>
+                  <Field id="orderDiscom" label={<Bi words={W.discom} star />} error={errors.orderDiscom}>
                     <Select
                       id="orderDiscom"
                       large
+                      required
                       invalid={Boolean(errors.orderDiscom)}
                       aria-describedby={errors.orderDiscom ? "orderDiscom-error" : undefined}
                       value={discom}
@@ -688,33 +850,30 @@ export default function OrderForm() {
                         clearError("orderDiscom");
                       }}
                     >
-                      <option value="">{isGu ? "તમારી DISCOM પસંદ કરો" : "Choose your DISCOM"}</option>
+                      <option value="">{both(W.chooseDiscom)}</option>
                       {DISCOMS.map((option) => (
                         <option key={option.label} value={option.label}>
-                          {optionText(option)}
+                          {`${option.label} / ${DISCOM_GU.get(option.label) ?? option.label} (${option.sub})`}
                         </option>
                       ))}
                     </Select>
                   </Field>
                 </div>
                 <p className="muted order-note">
-                  {isGu ? (
-                    <>
-                      G+5 કે તેથી વધુ, 3.0 m થી ઊંચું સ્ટ્રક્ચર અથવા અન્ય DISCOM? <Link href="/#quotation">ક્વોટેશન મેળવો</Link> અને અમારી ટીમ
-                      તમારો સંપર્ક કરશે.
-                    </>
-                  ) : (
-                    <>
-                      G+5 and above, a structure above 3.0 m or another DISCOM? <Link href="/#quotation">Get a quotation</Link> and our
-                      team will contact you.
-                    </>
-                  )}
+                  More than 4 floors, a structure above 3.0 m or another DISCOM? <Link href="/#quotation">Get a quotation</Link> and our
+                  team will contact you.
+                  <span className="bi-gu" lang="gu">
+                    4 થી વધુ માળ, 3.0 m થી ઊંચું સ્ટ્રક્ચર અથવા અન્ય DISCOM? <Link href="/#quotation">ક્વોટેશન મેળવો</Link> અને અમારી ટીમ તમારો
+                    સંપર્ક કરશે.
+                  </span>
                 </p>
 
                 <hr className="book-rule" />
 
                 <div className="q-quote order-quote">
-                  <h3 className="book-sub">{isGu ? "તમારું ક્વોટેશન" : "Your quotation"}</h3>
+                  <h3 className="book-sub">
+                    <Bi words={W.quotation} />
+                  </h3>
                   <QuotationBreakdown
                     idPrefix="order"
                     calc={calc}
@@ -738,21 +897,18 @@ export default function OrderForm() {
               {/* ══ 2. The visitor ══ */}
               <div className="card book-card">
                 <div className="book-card-head">
-                  <div className="eyebrow">{isGu ? "પગલું ૨" : "Step 2"}</div>
-                  <h2 className="t-display-6">{isGu ? "તમારી વિગતો" : "Your details"}</h2>
+                  <div className="eyebrow">Step 2 · પગલું ૨</div>
+                  <h2 className="t-display-6">
+                    <Bi words={W.details} />
+                  </h2>
                 </div>
 
-                <Field
-                  id="orderName"
-                  label={isGu ? "પૂરું નામ" : "Full name"}
-                  required
-                  help={isGu ? "તમારું નામ તમારા લાઇટ બિલમાં છે તે પ્રમાણે લખો." : "Write your name as it is on your light bill."}
-                  error={errors.orderName}
-                >
+                <Field id="orderName" label={<Bi words={W.name} star />} help={<Bi words={W.nameHelp} />} error={errors.orderName}>
                   <Input
                     id="orderName"
                     type="text"
                     large
+                    required
                     autoComplete="name"
                     maxLength={120}
                     invalid={Boolean(errors.orderName)}
@@ -766,17 +922,17 @@ export default function OrderForm() {
                 </Field>
 
                 <div className="book-grid">
-                  <Field id="orderPhone" label={isGu ? "મોબાઇલ નંબર" : "Mobile number"} required error={errors.orderPhone}>
+                  <Field id="orderPhone" label={<Bi words={W.phone} star />} help={<Bi words={W.phoneHelp} />} error={errors.orderPhone}>
                     <Input
                       id="orderPhone"
                       type="tel"
                       large
+                      required
                       inputMode="numeric"
                       autoComplete="tel-national"
                       maxLength={16}
                       invalid={Boolean(errors.orderPhone)}
-                      aria-describedby={errors.orderPhone ? "orderPhone-error" : undefined}
-                      placeholder={isGu ? "10 અંકનો મોબાઇલ નંબર" : "10 digit mobile number"}
+                      aria-describedby={["orderPhone-help", errors.orderPhone ? "orderPhone-error" : null].filter(Boolean).join(" ")}
                       value={phone}
                       onChange={(e) => {
                         setPhone(e.target.value);
@@ -784,21 +940,61 @@ export default function OrderForm() {
                       }}
                     />
                   </Field>
-                  <Field id="orderPincode" label={isGu ? "PIN કોડ" : "PIN code"} required error={errors.orderPincode}>
+                  <Field
+                    id="orderPincode"
+                    label={<Bi words={W.pincode} star />}
+                    help={<Bi words={W.pincodeHelp} />}
+                    error={errors.orderPincode}
+                  >
                     <Input
                       id="orderPincode"
                       type="text"
                       large
+                      required
                       inputMode="numeric"
                       autoComplete="postal-code"
                       maxLength={6}
                       invalid={Boolean(errors.orderPincode)}
-                      aria-describedby={errors.orderPincode ? "orderPincode-error" : undefined}
-                      placeholder={isGu ? "6 અંકનો PIN કોડ" : "6 digit PIN code"}
+                      aria-describedby={["orderPincode-help", errors.orderPincode ? "orderPincode-error" : null].filter(Boolean).join(" ")}
                       value={pincode}
                       onChange={(e) => {
                         setPincode(e.target.value.replace(/\D/g, "").slice(0, 6));
                         clearError("orderPincode");
+                      }}
+                    />
+                  </Field>
+                  <Field id="orderVillage" label={<Bi words={W.village} star />} error={errors.orderVillage}>
+                    <Input
+                      id="orderVillage"
+                      type="text"
+                      large
+                      required
+                      autoComplete="address-level2"
+                      maxLength={VILLAGE_MAX}
+                      invalid={Boolean(errors.orderVillage)}
+                      aria-describedby={errors.orderVillage ? "orderVillage-error" : undefined}
+                      value={village}
+                      onChange={(e) => {
+                        setVillage(e.target.value);
+                        clearError("orderVillage");
+                      }}
+                    />
+                  </Field>
+                  <Field id="orderEmail" label={<Bi words={W.email} star />} error={errors.orderEmail}>
+                    <Input
+                      id="orderEmail"
+                      type="email"
+                      large
+                      required
+                      inputMode="email"
+                      autoComplete="email"
+                      maxLength={EMAIL_MAX}
+                      invalid={Boolean(errors.orderEmail)}
+                      aria-describedby={errors.orderEmail ? "orderEmail-error" : undefined}
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        clearError("orderEmail");
                       }}
                     />
                   </Field>
@@ -808,12 +1004,12 @@ export default function OrderForm() {
               {/* ══ 3. The documents ══ */}
               <div className="card book-card">
                 <div className="book-card-head">
-                  <div className="eyebrow">{isGu ? "પગલું ૩" : "Step 3"}</div>
-                  <h2 className="t-display-6">{isGu ? "તમારા દસ્તાવેજો" : "Your documents"}</h2>
+                  <div className="eyebrow">Step 3 · પગલું ૩</div>
+                  <h2 className="t-display-6">
+                    <Bi words={W.documents} />
+                  </h2>
                   <p className="muted">
-                    {isGu
-                      ? "સ્પષ્ટ ફોટા, દરેક 10 MB સુધી. સાતેય જરૂરી છે. બેંક ખાતું તમારા લાઇટ બિલમાં છે તે જ નામે હોવું જોઈએ."
-                      : "Clear photos, up to 10 MB each. All seven are needed. The bank account should be in the same name as your light bill."}
+                    <Bi words={W.documentsNote} />
                   </p>
                 </div>
 
@@ -822,8 +1018,7 @@ export default function OrderForm() {
                     <FileUpload
                       key={key}
                       id={key}
-                      label={isGu ? DOCS[key].gu : DOCS[key].en}
-                      required
+                      label={<Bi words={DOCS[key]} star={!DOCS[key].optional} />}
                       hint={hintOf(key)}
                       accept={DOCS[key].accept}
                       value={files[key]}
@@ -831,45 +1026,41 @@ export default function OrderForm() {
                         setFiles((current) => ({ ...current, [key]: file }));
                         clearError(key);
                       }}
-                      check={(file) => checkFile(file, DOCS[key].accept, isGu, false)}
-                      chooseLabel={choose}
-                      removeLabel={remove}
+                      check={checkOf(key)}
+                      chooseLabel={both(W.upload)}
+                      removeLabel={both(W.remove)}
                       error={errors[key]}
                     />
                   ))}
                 </div>
 
                 <p className="muted bill-privacy">
-                  {isGu ? (
-                    <>
-                      અમે તમારી વિગતો કેવી રીતે સંભાળીએ છીએ તે અમારી <Link href="/privacy">ગોપનીયતા નીતિ (privacy policy)</Link>માં વાંચો.
-                    </>
-                  ) : (
-                    <>
-                      Read how we handle your details in our <Link href="/privacy">privacy policy</Link>.
-                    </>
-                  )}
+                  Read how we handle your details in our <Link href="/privacy">privacy policy</Link>.
+                  <span className="bi-gu" lang="gu">
+                    અમે તમારી વિગતો કેવી રીતે સંભાળીએ છીએ તે અમારી <Link href="/privacy">ગોપનીયતા નીતિ (privacy policy)</Link>માં વાંચો.
+                  </span>
                 </p>
               </div>
 
               {submitError && (
                 <Alert meaning="negative" role="alert">
                   {submitError.kind === "rate"
-                    ? isGu
-                      ? "અત્યારે ઘણી બધી વિનંતીઓ આવી છે. કૃપા કરીને થોડી મિનિટો પછી ફરી પ્રયાસ કરો અથવા "
-                      : "Too many requests right now. Please try again in a few minutes or message us on WhatsApp at "
-                    : isGu
-                      ? "અમે તમારો ઓર્ડર સબમિટ કરી શક્યા નથી. કૃપા કરીને ફરી પ્રયાસ કરો અથવા "
-                      : "We could not submit your order. Please try again or message us on WhatsApp at "}
-                  <a {...WHATSAPP_LINK}>8003080020</a>
-                  {isGu ? " પર WhatsApp કરો." : "."}
-                  {submitError.detail ? ` ${submitError.detail}` : ""}
+                    ? "Too many requests right now. Please try again in a few minutes or message us on WhatsApp at "
+                    : "We could not submit your order. Please try again or message us on WhatsApp at "}
+                  <a {...WHATSAPP_LINK}>8003080020</a>.{submitError.detail ? ` ${submitError.detail}` : ""}
+                  <span className="bi-gu" lang="gu">
+                    {submitError.kind === "rate"
+                      ? "અત્યારે ઘણી બધી વિનંતીઓ આવી છે. કૃપા કરીને થોડી મિનિટો પછી ફરી પ્રયાસ કરો અથવા 8003080020 પર WhatsApp કરો."
+                      : "અમે તમારો ઓર્ડર સબમિટ કરી શક્યા નથી. કૃપા કરીને ફરી પ્રયાસ કરો અથવા 8003080020 પર WhatsApp કરો."}
+                  </span>
                 </Alert>
               )}
 
               <div className="book-actions">
-                <Button variant="primary" size="lg" type="submit" loading={submitting}>
-                  {submitLabel}
+                <Button variant="primary" size="lg" type="submit" className="btn-two" loading={submitting}>
+                  <span>
+                    <Bi words={submitWords} />
+                  </span>
                 </Button>
               </div>
 

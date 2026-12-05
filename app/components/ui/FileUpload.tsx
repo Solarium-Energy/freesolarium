@@ -1,13 +1,14 @@
 "use client";
 
 import { File as FileIcon, TriangleAlert, Upload, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import IconButton from "./IconButton";
 
 type Props = {
   /** The id of the real file input: the label points at it. */
   id: string;
-  label: string;
+  /** The name of the document. It can carry more than text, such as a second line in another language. */
+  label: ReactNode;
   required?: boolean;
   /** The accepted formats and limits, shown in the zone. */
   hint?: string;
