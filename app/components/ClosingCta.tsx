@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowRight, Check, MessageCircle } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { WHATSAPP_LINK, inr, site, whatsappLabel } from "../lib/content";
 import { useLanguage } from "../lib/language";
 import { EFFECTIVE_COST, STANDARD_PRICE, TOTAL_SUBSIDY } from "../lib/quotation";
 import Button from "./ui/Button";
+import WhatsAppIcon from "./ui/WhatsAppIcon";
 
 /** The closing screen: the question, the facts, the two actions and the sun with the effective cost. */
 export default function ClosingCta() {
@@ -62,7 +63,7 @@ export default function ClosingCta() {
           </Button>
           {/* The number opens a WhatsApp chat with Solarium, not a call. */}
           <Button variant="on-dark" size="lg" {...WHATSAPP_LINK} aria-label={whatsappLabel(isGu)}>
-            <MessageCircle className="ico" aria-hidden="true" /> {site.phoneDisplay}
+            <WhatsAppIcon className="ico ico-fill" /> {site.phoneDisplay}
           </Button>
         </div>
         <div className="nt">

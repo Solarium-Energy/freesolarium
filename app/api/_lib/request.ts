@@ -116,7 +116,6 @@ export function crmResponse(result: CrmResult, onOk: (data: Record<string, unkno
   }
 }
 
-/** A quote number as the CRM issues it: 1 to 24 letters, digits, "-", "/" or "_". */
 /**
  * The answer for a `submit` call. With `passQuoteNo`, a quote number in the CRM's answer is passed on when it
  * has that form, and dropped without an error otherwise. It is never logged.

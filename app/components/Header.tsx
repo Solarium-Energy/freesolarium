@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, MessageCircle } from "lucide-react";
+import { Menu } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -10,6 +10,7 @@ import { GUJARATI_ENABLED, useLanguage } from "../lib/language";
 import BookButton from "./BookButton";
 import OrderButton from "./OrderButton";
 import Sheet, { useSheet } from "./ui/Sheet";
+import WhatsAppIcon from "./ui/WhatsAppIcon";
 import { cx } from "./ui/cx";
 
 const NAV = [
@@ -97,7 +98,7 @@ export default function Header() {
         <div className="r">
           {/* The number opens a WhatsApp chat with Solarium, not a call. */}
           <a className="tel" {...WHATSAPP_LINK} aria-label={whatsappLabel(isGu)}>
-            <MessageCircle className="ico" aria-hidden="true" /> <span className="tel-digits">{site.phoneDisplay}</span>
+            <WhatsAppIcon className="ico ico-fill" /> <span className="tel-digits">{site.phoneDisplay}</span>
           </a>
           {GUJARATI_ENABLED && <LanguageSwitch />}
           <OrderButton onDark={!solid} />
@@ -132,7 +133,7 @@ export default function Header() {
           ))}
         </nav>
         <a className="menu-tel" {...WHATSAPP_LINK} aria-label={whatsappLabel(isGu)} onClick={() => menu.hide()}>
-          <MessageCircle className="ico" aria-hidden="true" /> {site.phoneDisplay}
+          <WhatsAppIcon className="ico ico-fill" /> {site.phoneDisplay}
         </a>
         <BookButton block onClick={() => menu.hide()} />
         <OrderButton block onClick={() => menu.hide()} />
